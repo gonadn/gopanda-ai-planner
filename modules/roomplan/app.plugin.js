@@ -9,7 +9,7 @@
 const { withInfoPlist } = require("expo/config-plugins");
 
 const CAMERA_TEXT =
-  "GoPanda AI Planner bruker kameraet og LiDAR-sensoren til å skanne rom og måle opp vegger, dører og vinduer.";
+  "GoPanda Vision bruker kameraet og LiDAR-sensoren til å skanne rom og måle opp vegger, dører og vinduer.";
 
 module.exports = function withRoomPlan(config) {
   return withInfoPlist(config, (c) => {

@@ -1,5 +1,5 @@
 /**
- * Pure geometry for GoPanda AI Planner (no React / React Native / three.js), shareable with web and admin.
+ * Pure geometry for GoPanda Vision (no React / React Native / three.js), shareable with web and admin.
  * Formulas: docs/planner-api-contract.md "Geometry definitions" (identical to the backend).
  */
 export * from "./types";

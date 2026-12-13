@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "GoPanda AI Planner",
+    "name": "GoPanda Vision",
     "slug": "gopanda-ai-planner",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -20,9 +20,9 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "GoPanda AI Planner bruker kameraet til å skanne rom, måle opp og ta bilder og video av prosjektet ditt.",
-        "NSMicrophoneUsageDescription": "GoPanda AI Planner bruker mikrofonen når du filmer video av prosjektet ditt.",
-        "NSPhotoLibraryUsageDescription": "GoPanda AI Planner trenger tilgang til bildene dine når du velger bilder og video til prosjektet.",
+        "NSCameraUsageDescription": "GoPanda Vision bruker kameraet til å skanne rom, måle opp og ta bilder og video av prosjektet ditt.",
+        "NSMicrophoneUsageDescription": "GoPanda Vision bruker mikrofonen når du filmer video av prosjektet ditt.",
+        "NSPhotoLibraryUsageDescription": "GoPanda Vision trenger tilgang til bildene dine når du velger bilder og video til prosjektet.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -47,9 +47,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "GoPanda AI Planner trenger tilgang til bildene dine når du velger bilder og video til prosjektet.",
-          "cameraPermission": "GoPanda AI Planner bruker kameraet til å ta bilder og video av prosjektet ditt.",
-          "microphonePermission": "GoPanda AI Planner bruker mikrofonen når du filmer video av prosjektet ditt."
+          "photosPermission": "GoPanda Vision trenger tilgang til bildene dine når du velger bilder og video til prosjektet.",
+          "cameraPermission": "GoPanda Vision bruker kameraet til å ta bilder og video av prosjektet ditt.",
+          "microphonePermission": "GoPanda Vision bruker mikrofonen når du filmer video av prosjektet ditt."
         }
       ],
       "./modules/roomplan/app.plugin.js",

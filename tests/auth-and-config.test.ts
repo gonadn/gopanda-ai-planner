@@ -21,9 +21,9 @@ const configFor = (variant: string | undefined) => {
 
 test("variants: names, bundle ids, schemes, slug, owner, runtime policy", () => {
   const expected = {
-    development: ["GoPanda AI Planner DEV", "com.gopanda.aiplanner", "gopanda-ai-planner-dev"],
-    preview: ["GoPanda AI Planner TEST", "com.gopanda.aiplanner.preview", "gopanda-ai-planner-test"],
-    production: ["GoPanda AI Planner", "com.gopanda.aiplanner", "gopanda-ai-planner"],
+    development: ["GoPanda Vision DEV", "com.gopanda.aiplanner", "gopanda-ai-planner-dev"],
+    preview: ["GoPanda Vision TEST", "com.gopanda.aiplanner.preview", "gopanda-ai-planner-test"],
+    production: ["GoPanda Vision", "com.gopanda.aiplanner", "gopanda-ai-planner"],
   } as const;
   for (const [variant, [name, id, scheme]] of Object.entries(expected)) {
     const c = configFor(variant);
@@ -36,7 +36,7 @@ test("variants: names, bundle ids, schemes, slug, owner, runtime policy", () => 
     assert.equal(c.version, "1.0.0");
     assert.deepEqual(c.runtimeVersion, { policy: "appVersion" });
   }
-  assert.equal(configFor(undefined).name, "GoPanda AI Planner DEV");
+  assert.equal(configFor(undefined).name, "GoPanda Vision DEV");
   assert.throws(() => resolveVariant("staging"), /APP_VARIANT/);
   assert.equal(SLUG, "gopanda-ai-planner");
   assert.equal(EAS_OWNER, "gonadns-team");

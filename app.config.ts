@@ -1,7 +1,7 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
 /**
- * GoPanda AI Planner: a separate customer app (own repo, bundle ID, scheme and EAS project) where a GoPanda customer
+ * GoPanda Vision: a separate customer app (own repo, bundle ID, scheme and EAS project) where a GoPanda customer
  * plans a renovation project before publishing Panda Anbud requests. Customers sign in with their existing GoPanda
  * customer account (same backend sign-in as gopanda-mobile).
  *
@@ -16,9 +16,9 @@ export const EAS_OWNER = "gonadns-team";
 export const SLUG = "gopanda-ai-planner";
 
 export const VARIANTS: Record<Variant, { name: string; id: string; scheme: string }> = {
-  development: { name: "GoPanda AI Planner DEV", id: "com.gopanda.aiplanner", scheme: "gopanda-ai-planner-dev" },
-  preview: { name: "GoPanda AI Planner TEST", id: "com.gopanda.aiplanner.preview", scheme: "gopanda-ai-planner-test" },
-  production: { name: "GoPanda AI Planner", id: "com.gopanda.aiplanner", scheme: "gopanda-ai-planner" },
+  development: { name: "GoPanda Vision DEV", id: "com.gopanda.aiplanner", scheme: "gopanda-ai-planner-dev" },
+  preview: { name: "GoPanda Vision TEST", id: "com.gopanda.aiplanner.preview", scheme: "gopanda-ai-planner-test" },
+  production: { name: "GoPanda Vision", id: "com.gopanda.aiplanner", scheme: "gopanda-ai-planner" },
 };
 
 export function resolveVariant(raw = process.env.APP_VARIANT): Variant {
