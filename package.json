@@ -1,0 +1,58 @@
+{
+  "name": "gopanda-ai-planner",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start --dev-client",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "check": "npm run typecheck && npm test",
+    "export:android": "expo export --platform android",
+    "build:dev:android": "eas build --platform android --profile development",
+    "build:dev:ios": "eas build --platform ios --profile development",
+    "build:preview:android": "eas build --platform android --profile preview",
+    "build:preview:ios": "eas build --platform ios --profile preview",
+    "build:production": "eas build --platform all --profile production",
+    "update:preview": "eas update --channel preview",
+    "update:production": "eas update --channel production"
+  },
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-three/fiber": "9.8.2",
+    "axios": "^1.22.0",
+    "expo": "~58.1.2",
+    "expo-asset": "~58.0.21",
+    "expo-build-properties": "~58.0.12",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-dev-client": "~58.0.22",
+    "expo-device": "~58.0.5",
+    "expo-file-system": "~58.0.17",
+    "expo-gl": "~58.0.4",
+    "expo-image-picker": "~58.0.10",
+    "expo-secure-store": "~58.0.4",
+    "expo-splash-screen": "~58.0.15",
+    "expo-status-bar": "~58.0.6",
+    "expo-updates": "~58.0.23",
+    "node-forge": "^1.4.0",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "15.16.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.1",
+    "@types/node-forge": "^1.3.14",
+    "@types/react": "~19.3.3",
+    "@types/three": "0.187.0",
+    "tsx": "4.23.15",
+    "typescript": "~6.0.3"
+  },
+  "overrides": {
+    "minimatch": "^11.0.8"
+  }
+}

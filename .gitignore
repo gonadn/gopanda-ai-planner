@@ -1,0 +1,12 @@
+node_modules/
+.expo/
+dist/
+web-build/
+*.log
+.env
+# Continuous Native Generation: EAS / `expo prebuild` generate these from app.config.ts. Never commit them.
+/android
+/ios
+# Native module build output
+modules/*/android/build/
+modules/*/android/.gradle/

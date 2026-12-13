@@ -1,0 +1,62 @@
+{
+  "expo": {
+    "name": "GoPanda AI Planner",
+    "slug": "gopanda-ai-planner",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/branding/icon.png",
+    "android": {
+      "softwareKeyboardLayoutMode": "resize",
+      "permissions": ["android.permission.CAMERA", "android.permission.RECORD_AUDIO"],
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION"],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/branding/adaptive-foreground.png",
+        "backgroundImage": "./assets/branding/adaptive-background.png",
+        "monochromeImage": "./assets/branding/adaptive-monochrome.png",
+        "backgroundColor": "#001c9c"
+      }
+    },
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "GoPanda AI Planner bruker kameraet til å skanne rom, måle opp og ta bilder og video av prosjektet ditt.",
+        "NSMicrophoneUsageDescription": "GoPanda AI Planner bruker mikrofonen når du filmer video av prosjektet ditt.",
+        "NSPhotoLibraryUsageDescription": "GoPanda AI Planner trenger tilgang til bildene dine når du velger bilder og video til prosjektet.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/branding/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#001c9c"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": { "minSdkVersion": 26 },
+          "ios": { "deploymentTarget": "17.0" }
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "GoPanda AI Planner trenger tilgang til bildene dine når du velger bilder og video til prosjektet.",
+          "cameraPermission": "GoPanda AI Planner bruker kameraet til å ta bilder og video av prosjektet ditt.",
+          "microphonePermission": "GoPanda AI Planner bruker mikrofonen når du filmer video av prosjektet ditt."
+        }
+      ],
+      "./modules/roomplan/app.plugin.js",
+      "./modules/arcore-room/app.plugin.js"
+    ],
+    "web": {
+      "favicon": "./assets/branding/favicon.png"
+    }
+  }
+}

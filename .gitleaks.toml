@@ -1,0 +1,17 @@
+# gitleaks configuration. Default rules plus an allowlist for known NON-secret fixtures only.
+# Never allowlist a real credential: keep it in EAS environment variables / Key Vault instead.
+title = "gopanda-ai-planner gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known non-secret fixtures"
+paths = [
+  # Third-party code and lockfiles (integrity hashes, not credentials).
+  '''(^|/)node_modules/''',
+  '''(^|/)package-lock\.json$''',
+  # Firebase client configuration: public client identifiers compiled into every app binary.
+  '''(^|/)google-services(\.preview)?\.json$''',
+  '''(^|/)GoogleService-Info([.-]preview)?\.plist$''',
+]
