@@ -1,0 +1,9 @@
+{
+  "name": "roomplan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GoPanda AI Planner local Expo module: Apple RoomPlan capture (LiDAR, iOS 17+), multi-room via StructureBuilder, USDZ + CapturedRoom JSON export",
+  "license": "UNLICENSED",
+  "author": "GoPanda",
+  "homepage": "https://gopanda.no"
+}

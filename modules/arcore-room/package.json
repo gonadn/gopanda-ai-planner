@@ -1,0 +1,9 @@
+{
+  "name": "arcore-room",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GoPanda AI Planner local Expo module: ARCore guided room capture (floor plane, corner taps, Depth API snap) for Android",
+  "license": "UNLICENSED",
+  "author": "GoPanda",
+  "homepage": "https://gopanda.no"
+}

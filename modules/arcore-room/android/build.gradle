@@ -1,0 +1,21 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'no.gopanda'
+version = '1.0.0'
+
+android {
+  namespace "no.gopanda.arcoreroom"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // ARCore (Google Play Services for AR). "optional" in the manifest: the app installs on every device and falls
+  // back to manual measurement where ARCore is unsupported.
+  implementation 'com.google.ar:core:1.58.0'
+}

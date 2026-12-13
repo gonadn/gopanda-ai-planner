@@ -1,0 +1,228 @@
+// Copied from gopanda-mobile src/auth/CustomerAuthProvider.tsx (2026-12-13). Changes: password sign-in only (no
+// Google / Apple / Vipps yet), no push-token unregistration (no push in this app yet). The session handling (single
+// flight refresh, 409 conflict retry, unknown-outcome recovery, two-slot SecureStore) is unchanged.
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import { passwordSignIn, refreshCustomer, revokeCustomer } from './customerApi';
+import { loadCustomerSession, saveCustomerSession, clearCustomerSession } from './customerStorage';
+import { CustomerSession, normalizeCustomerSession, safeApiFailure, shouldRefresh } from './customerSession';
+import {
+  classifyRefreshFailure, createSingleFlight, isUnknownRefreshOutcome, refreshRecoveryDelay, refreshWithConflictRetry,
+} from './refreshRecovery';
+
+interface CustomerAuth {
+  session: CustomerSession | null;
+  restoring: boolean;
+  busy: boolean;
+  warning: string | null;
+  login: (email: string, password: string, remember: boolean) => Promise<void>;
+  signout: () => Promise<void>;
+  refresh: () => Promise<void>;
+  getAccessToken: () => Promise<string | null>;
+}
+
+const Context = createContext<CustomerAuth | null>(null);
+export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [session, setSession] = useState<CustomerSession | null>(null);
+  const [restoring, setRestoring] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [warning, setWarning] = useState<string | null>(null);
+  const current = useRef<CustomerSession | null>(null);
+  const remembered = useRef(false);
+  const epoch = useRef(0);
+  const activeLogin = useRef(false);
+  const rotation = useRef(createSingleFlight<void>());
+  const lastRotation = useRef<{ previousRefresh: string; next: CustomerSession } | null>(null);
+  const writes = useRef<Promise<void>>(Promise.resolve());
+  const mounted = useRef(true);
+  const retryAfter = useRef(0);
+  const recoveryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const recoveryAttempt = useRef(0);
+  const recoveryRefresh = useRef<(() => Promise<void>) | null>(null);
+  const cancelRecovery = useCallback(() => {
+    if (recoveryTimer.current) clearTimeout(recoveryTimer.current);
+    recoveryTimer.current = null;
+    recoveryAttempt.current = 0;
+  }, []);
+  const scheduleRecovery = useCallback((expected: number): number | null => {
+    const wait = refreshRecoveryDelay(recoveryAttempt.current);
+    if (wait === null) {
+      recoveryAttempt.current = 0;
+      return null;
+    }
+    recoveryAttempt.current += 1;
+    if (recoveryTimer.current) clearTimeout(recoveryTimer.current);
+    recoveryTimer.current = setTimeout(() => {
+      recoveryTimer.current = null;
+      if (!mounted.current || expected !== epoch.current) return;
+      void recoveryRefresh.current?.().catch(() => undefined);
+    }, wait);
+    return wait;
+  }, []);
+
+  const storageWrite = useCallback((task: () => Promise<void>) => {
+    const next = writes.current.catch(() => undefined).then(task);
+    writes.current = next;
+    return next;
+  }, []);
+
+  const commit = useCallback(async (next: CustomerSession, persist: boolean, expected: number) => {
+    if (expected !== epoch.current || !mounted.current) return;
+    current.current = next;
+    remembered.current = persist;
+    setSession(next);
+    setWarning(null);
+    try {
+      await storageWrite(async () => {
+        if (expected !== epoch.current) return;
+        if (persist) await saveCustomerSession(next);
+        else await clearCustomerSession();
+      });
+    } catch {
+      if (expected === epoch.current && mounted.current) setWarning('customer_storage_failed');
+    }
+  }, [storageWrite]);
+
+  const refresh = useCallback((): Promise<void> => {
+    const pending = rotation.current.pending();
+    if (pending) return pending;
+    const previous = current.current;
+    if (!previous || !remembered.current) return Promise.resolve();
+    const expected = epoch.current;
+    return rotation.current.run(async () => {
+      try {
+        const { result: raw, used } = await refreshWithConflictRetry({
+          initial: previous,
+          attempt: refreshCustomer,
+          readLatest: async () => {
+            if (expected !== epoch.current) return null;
+            const live = current.current;
+            if (live && live.refreshToken !== previous.refreshToken) return live;
+            const stored = await loadCustomerSession().catch(() => null);
+            return stored && stored.userId.toLowerCase() === previous.userId.toLowerCase() ? stored : live;
+          },
+        });
+        const next = normalizeCustomerSession(raw, used);
+        lastRotation.current = { previousRefresh: previous.refreshToken, next };
+        if (expected !== epoch.current || !current.current) return;
+        await commit(next, true, expected);
+        retryAfter.current = 0;
+        if (expected === epoch.current) cancelRecovery();
+      } catch (error) {
+        if (expected !== epoch.current || !mounted.current) return;
+        const failure = safeApiFailure(error);
+        if (classifyRefreshFailure(error) === 'signout') {
+          cancelRecovery();
+          epoch.current++;
+          current.current = null;
+          remembered.current = false;
+          setSession(null);
+          setWarning('customer_session_expired');
+          await storageWrite(clearCustomerSession).catch(() => setWarning('customer_storage_failed'));
+        } else {
+          const recovery = isUnknownRefreshOutcome(error) ? scheduleRecovery(expected) : null;
+          if (recovery === null) recoveryAttempt.current = 0;
+          retryAfter.current = Date.now() + (recovery ?? 60_000);
+          setWarning('customer_refresh_unavailable');
+        }
+        throw new Error(failure.code);
+      }
+    });
+  }, [cancelRecovery, commit, scheduleRecovery, storageWrite]);
+
+  useEffect(() => {
+    recoveryRefresh.current = refresh;
+    return () => { recoveryRefresh.current = null; };
+  }, [refresh]);
+
+  useEffect(() => {
+    mounted.current = true;
+    let cancelled = false;
+    const expected = epoch.current;
+    void (async () => {
+      try {
+        const saved = await loadCustomerSession();
+        if (!mounted.current || expected !== epoch.current) return;
+        if (saved) {
+          current.current = saved;
+          remembered.current = true;
+          setSession(saved);
+          await refresh().catch(() => undefined);
+        }
+      } catch {
+        if (mounted.current && expected === epoch.current) setWarning('customer_storage_failed');
+      } finally { if (mounted.current && !cancelled) setRestoring(false); }
+    })();
+    return () => { cancelled = true; mounted.current = false; epoch.current++; cancelRecovery(); };
+  }, [cancelRecovery, refresh]);
+
+  useEffect(() => {
+    const check = () => {
+      if (AppState.currentState !== 'active' || !remembered.current || !current.current ||
+          Date.now() < retryAfter.current) return;
+      if (shouldRefresh(current.current)) void refresh().catch(() => undefined);
+    };
+    const timer = setInterval(check, 30_000);
+    const subscription = AppState.addEventListener('change', state => { if (state === 'active') check(); });
+    return () => { clearInterval(timer); subscription.remove(); };
+  }, [refresh]);
+
+  const login = useCallback(async (email: string, password: string, remember: boolean) => {
+    if (activeLogin.current) return;
+    activeLogin.current = true;
+    cancelRecovery();
+    const expected = ++epoch.current;
+    setBusy(true);
+    setWarning(null);
+    try {
+      const raw = await passwordSignIn(email, password);
+      if (expected !== epoch.current) return;
+      await commit(normalizeCustomerSession(raw), remember, expected);
+    } finally {
+      activeLogin.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }, [cancelRecovery, commit]);
+
+  const signout = useCallback(async () => {
+    const previous = current.current;
+    const pendingRotation = rotation.current.pending();
+    cancelRecovery();
+    epoch.current++;
+    current.current = null;
+    remembered.current = false;
+    setSession(null);
+    setWarning(null);
+    setBusy(true);
+    try {
+      await storageWrite(clearCustomerSession);
+      await pendingRotation?.catch(() => undefined);
+      if (previous) {
+        const latest = lastRotation.current?.previousRefresh === previous.refreshToken
+          ? lastRotation.current.next : previous;
+        await revokeCustomer(latest);
+      }
+    } catch {
+      if (mounted.current) setWarning('customer_signout_unavailable');
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }, [cancelRecovery, storageWrite]);
+
+  const getAccessToken = useCallback(async () => {
+    if (!current.current) return null;
+    if (shouldRefresh(current.current) && remembered.current) await refresh();
+    const now = current.current;
+    if (!now) return null;
+    if (now.expiresAt && now.expiresAt <= Date.now()) throw new Error('customer_session_expired');
+    return now.accessToken;
+  }, [refresh]);
+
+  return <Context.Provider value={{ session, restoring, busy, warning, login, signout, refresh, getAccessToken }}>{children}</Context.Provider>;
+};
+
+export function useCustomerAuth(): CustomerAuth {
+  const context = useContext(Context);
+  if (!context) throw new Error('CustomerAuthProvider is required');
+  return context;
+}
