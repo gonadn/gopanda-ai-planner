@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "GoPanda Vision",
-    "slug": "gopanda-ai-planner",
+    "slug": "gopanda-vision-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -72,7 +72,7 @@
     "extra": {
       "appVariant": "development",
       "eas": {
-        "projectId": "ea7f3360-7273-492c-8894-2ebdd9fd3da1"
+        "projectId": "9393f1ff-95bc-4413-aba5-d70f45f8591a"
       }
     }
   }

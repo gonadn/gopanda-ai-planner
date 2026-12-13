@@ -32,14 +32,14 @@ test("variants: names, bundle ids, schemes, slug, owner, runtime policy", () => 
     assert.equal(c.android?.package, id);
     assert.equal(c.ios?.bundleIdentifier, id);
     assert.equal(c.scheme, scheme);
-    assert.equal(c.slug, "gopanda-ai-planner");
+    assert.equal(c.slug, "gopanda-vision-app");
     assert.equal(c.owner, "gonadns-team");
     assert.equal(c.version, "1.0.0");
     assert.deepEqual(c.runtimeVersion, { policy: "appVersion" });
   }
   assert.equal(configFor(undefined).name, "GoPanda Vision DEV");
   assert.throws(() => resolveVariant("staging"), /APP_VARIANT/);
-  assert.equal(SLUG, "gopanda-ai-planner");
+  assert.equal(SLUG, "gopanda-vision-app");
   assert.equal(EAS_OWNER, "gonadns-team");
 });
 

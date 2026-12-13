@@ -1,7 +1,7 @@
 # GoPanda Vision
 
 **GoPanda Vision** is GoPanda's customer app for AI-powered 3D room scanning and renovation planning, with interior
-design and material planning to come. The repository, bundle IDs, slug and schemes keep the technical name
+design and material planning to come. The repository, bundle IDs and schemes keep the technical name
 `gopanda-ai-planner`, and the backend routes stay `/api/planner`.
 
 A customer signs in with their **existing GoPanda customer account** (same sign-in as gopanda-mobile) and then:
@@ -85,8 +85,8 @@ No secret values are committed. Set them per EAS environment, e.g.
 
 ## One-time setup (owner)
 
-1. **EAS project**: `app.json` already contains an `extra.eas.projectId` (`eas init` was run for
-   `@gonadns-team/gopanda-ai-planner`). Check that it is the intended project. Then create the EAS environment
+1. **EAS project**: `@gonadns-team/gopanda-vision-app` (`extra.eas.projectId` in `app.json`, written by `eas init`).
+   The slug is `gopanda-vision-app`; repo, bundle IDs and app schemes keep the technical name. Create the EAS environment
    variables above for `development`, `preview` and `production`. EAS updates switch on automatically when the
    project id exists (`app.config.ts`).
 2. **Builds**: `npm run build:dev:ios` / `npm run build:dev:android` (development client for field tests),

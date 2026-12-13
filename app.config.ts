@@ -10,10 +10,10 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
  */
 export type Variant = "development" | "preview" | "production";
 
-// TODO(EAS): run `eas init` in this folder once. It creates @gonadns-team/gopanda-ai-planner and writes
-// extra.eas.projectId into app.json; until then there are no EAS builds or updates for this app.
+// EAS project: @gonadns-team/gopanda-vision-app (extra.eas.projectId in app.json, written by `eas init`).
+// The app schemes below keep the technical name: the backend allows those return URLs.
 export const EAS_OWNER = "gonadns-team";
-export const SLUG = "gopanda-ai-planner";
+export const SLUG = "gopanda-vision-app";
 
 export const VARIANTS: Record<Variant, { name: string; id: string; scheme: string }> = {
   development: { name: "GoPanda Vision DEV", id: "com.gopanda.aiplanner", scheme: "gopanda-ai-planner-dev" },
