@@ -1,0 +1,60 @@
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useState } from "react";
+import { BackHandler, View } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { CustomerAuthProvider, useCustomerAuth } from "./src/auth/CustomerAuthProvider";
+import { I18nProvider, useI18n } from "./src/i18n/I18nProvider";
+import { NewProjectScreen } from "./src/screens/NewProjectScreen";
+import { ProjectsScreen } from "./src/screens/ProjectsScreen";
+import { ProjectWorkspace } from "./src/screens/ProjectWorkspace";
+import { SignInScreen } from "./src/screens/SignInScreen";
+import { PlannerProvider } from "./src/state/PlannerProvider";
+import { Loading } from "./src/ui/components";
+import { colors } from "./src/ui/theme";
+
+type Route = { name: "projects" } | { name: "new" } | { name: "project"; id: string };
+
+function SignedIn() {
+  const [route, setRoute] = useState<Route>({ name: "projects" });
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (route.name === "projects") return false;
+      setRoute({ name: "projects" });
+      return true;
+    });
+    return () => sub.remove();
+  }, [route]);
+  if (route.name === "new") return <NewProjectScreen onCreated={(id) => setRoute({ name: "project", id })} onCancel={() => setRoute({ name: "projects" })} />;
+  if (route.name === "project") return <ProjectWorkspace projectId={route.id} onBack={() => setRoute({ name: "projects" })} />;
+  return <ProjectsScreen onOpen={(id) => setRoute({ name: "project", id })} onNew={() => setRoute({ name: "new" })} />;
+}
+
+function Root() {
+  const { session, restoring } = useCustomerAuth();
+  const { t } = useI18n();
+  if (restoring) return <Loading text={t("common.loading")} />;
+  if (!session) return <SignInScreen />;
+  return (
+    <PlannerProvider>
+      <SignedIn />
+    </PlannerProvider>
+  );
+}
+
+/** GoPanda Vision (repo gopanda-ai-planner): plan a renovation, measure rooms, see them in 3D, publish Panda Anbud requests. */
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top", "left", "right"]}>
+        <View style={{ flex: 1 }}>
+          <I18nProvider>
+            <CustomerAuthProvider>
+              <Root />
+            </CustomerAuthProvider>
+          </I18nProvider>
+        </View>
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
