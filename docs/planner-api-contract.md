@@ -163,3 +163,17 @@ GET  /api/planner/projects/:id/model             → { geometry: PlanGeometry (a
 The server computes areas and derived measurements from the geometry (pure, unit-tested functions). The 3D view is
 built from PlanGeometry with three.js (web: @react-three/fiber; apps: expo-gl + three), the same builder code in every
 client, so a wall is the same length everywhere.
+
+## Geometry definitions (binding for backend and every client)
+
+- `floorPolygon` is counter-clockwise = its signed shoelace area over [x,z] is POSITIVE. Clients normalise before sending;
+  the server rejects (validation_failed) a self-intersecting polygon and reverses a clockwise one.
+- Opening `offset` = distance in metres along the wall from `wall.start` to the opening's NEAR edge (the edge closest to
+  start). The opening spans [offset, offset + width] along the wall; it must fit inside the wall length.
+- Floor area (m²) = |shoelace area of floorPolygon|.
+- Wall gross area = Σ (wall length × wall height); openings area = Σ (opening width × opening height);
+  wall net area = gross − openings.
+- Manual rooms without geometry: floor = LENGTH × WIDTH; walls gross = 2 × (LENGTH + WIDTH) × HEIGHT; openings from DOOR /
+  WINDOW measurements (widthMm × heightMm).
+- Round to 2 decimals only in the final response; compute in full precision. Lengths in measurements are integer mm
+  (round half away from zero).
