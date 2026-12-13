@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import appJson from "../app.json";
 import eas from "../eas.json";
-import createConfig, { EAS_OWNER, resolveVariant, SLUG } from "../app.config";
+import createConfig, { EAS_OWNER, googleIosUrlScheme, resolveVariant, SLUG } from "../app.config";
 import { normalizeCustomerSession, safeApiFailure, shouldRefresh } from "../src/auth/customerSession";
+import { googleFailureKey } from "../src/auth/googleSignInErrors";
 import { classifyRefreshFailure, createSingleFlight, refreshWithConflictRetry } from "../src/auth/refreshRecovery";
 
 const configFor = (variant: string | undefined) => {
@@ -106,4 +107,38 @@ test("refresh recovery: 401 signs out, 409 retries once, single flight shares th
   const p2 = flight.run(async () => 2);
   assert.equal(p1, p2);
   assert.equal(await p2, 1);
+});
+
+test("Google sign-in: iOS URL scheme from the client ID, plugin only when it is set, safe error texts", () => {
+  assert.equal(googleIosUrlScheme("123-abc.apps.googleusercontent.com"), "com.googleusercontent.apps.123-abc");
+  assert.equal(googleIosUrlScheme(" 123-abc.apps.googleusercontent.com "), "com.googleusercontent.apps.123-abc");
+  assert.equal(googleIosUrlScheme(undefined), undefined);
+  assert.equal(googleIosUrlScheme(""), undefined);
+  assert.equal(googleIosUrlScheme(".apps.googleusercontent.com"), undefined);
+  assert.equal(googleIosUrlScheme("not-a-client-id"), undefined);
+
+  const previous = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+  const googlePlugin = (c: ReturnType<typeof configFor>) =>
+    (c.plugins ?? []).find((p) => Array.isArray(p) && p[0] === "@react-native-google-signin/google-signin");
+  try {
+    delete process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+    assert.equal(googlePlugin(configFor("preview")), undefined);
+    process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = "123-abc.apps.googleusercontent.com";
+    const c = configFor("preview");
+    assert.deepEqual(googlePlugin(c), ["@react-native-google-signin/google-signin", { iosUrlScheme: "com.googleusercontent.apps.123-abc" }]);
+    // The app.json plugins stay, and the variant's own scheme is unchanged.
+    assert.ok(c.plugins?.includes("./modules/roomplan/app.plugin.js"));
+    assert.equal(c.scheme, "gopanda-ai-planner-test");
+  } finally {
+    if (previous === undefined) delete process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+    else process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = previous;
+  }
+
+  assert.equal(googleFailureKey("not_registered"), "signin.google.notRegistered");
+  assert.equal(googleFailureKey("account_restricted"), "signin.google.notAllowed");
+  assert.equal(googleFailureKey("google_not_configured"), "signin.google.unavailable");
+  assert.equal(googleFailureKey("development_build_required"), "signin.google.devBuild");
+  assert.equal(googleFailureKey("native_google_signin_failed"), "signin.google.failed");
+  assert.equal(googleFailureKey("customer_request_failed"), "signin.google.failed");
+  assert.equal(googleFailureKey("constructor"), "signin.google.failed");
 });

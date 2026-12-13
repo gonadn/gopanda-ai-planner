@@ -94,8 +94,16 @@ No secret values are committed. Set them per EAS environment, e.g.
 3. **Firebase / push (later)**: the app has no push yet. When it does, register `com.gopanda.aiplanner` and
    `com.gopanda.aiplanner.preview` in Firebase (Android + iOS), add `google-services.json` /
    `GoogleService-Info.plist` (or EAS file variables) and wire them in `app.config.ts`, like gopanda-anbud-partner.
-4. **Social sign-in (later)**: only e-mail and password are copied from gopanda-mobile. Google, Apple and Vipps need
-   client IDs and the return schemes `gopanda-ai-planner(-test|-dev)://auth/social` to be allowed on the backend.
+4. **Google sign-in**: native Google sign-in (`src/auth/nativeGoogle.ts`, copied from gopanda-mobile) for registered
+   customers. Set per EAS environment: `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (the web client the backend checks, same
+   as gopanda-mobile), `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`. The iOS and
+   Android clients belong to one bundle ID, so `preview` (`com.gopanda.aiplanner.preview`) and
+   `development`/`production` (`com.gopanda.aiplanner`) each need their own. Each Android client also needs the
+   SHA-1 of the EAS keystore for that profile (`eas credentials -p android`), plus the Play app-signing SHA-1 for
+   production. The iOS URL scheme is derived from the iOS client ID in `app.config.ts`, so a new iOS client ID
+   needs a new build. Without the variables the Google button is hidden.
+   **Apple and Vipps (later)** need the return schemes `gopanda-ai-planner(-test|-dev)://auth/social` to be
+   allowed on the backend.
 5. **Stores**: create the App Store Connect app (`com.gopanda.aiplanner`) and the Play Console app, with the listing
    name "GoPanda Vision", privacy declarations (camera, photos, video, LiDAR room data) and GoPanda Vision art.
    The app uses the shared GoPanda branding in `assets/branding` until then. Play listing: ARCore is
