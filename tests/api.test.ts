@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createPlannerApi, normaliseBaseUrl, PlannerApiError } from "../src/api/plannerApi";
+
+type Call = { url: string; init: RequestInit };
+
+function fakeFetch(respond: (call: Call) => { status: number; body?: unknown } | Error) {
+  const calls: Call[] = [];
+  const impl = (async (url: string, init: RequestInit) => {
+    const call = { url, init };
+    calls.push(call);
+    const r = respond(call);
+    if (r instanceof Error) throw r;
+    const text = r.body === undefined ? "" : JSON.stringify(r.body);
+    return { ok: r.status >= 200 && r.status < 300, status: r.status, text: async () => text, json: async () => JSON.parse(text) } as Response;
+  }) as unknown as typeof fetch;
+  return { impl, calls };
+}
+
+test("base URL: with or without /api", () => {
+  assert.equal(normaliseBaseUrl("https://x.test/"), "https://x.test/api");
+  assert.equal(normaliseBaseUrl("https://x.test/api/"), "https://x.test/api");
+  assert.throws(() => normaliseBaseUrl(" "), /EXPO_PUBLIC_API_URL/);
+});
+
+test("requests carry the bearer token and JSON body; routes follow the contract", async () => {
+  const f = fakeFetch(() => ({ status: 200, body: { items: [{ id: "p1" }] } }));
+  const api = createPlannerApi({ baseUrl: "https://x.test/api", getAccessToken: async () => "tok", fetchImpl: f.impl, language: () => "nb" });
+  const items = await api.listProjects();
+  assert.deepEqual(items, [{ id: "p1" }]);
+  assert.equal(f.calls[0].url, "https://x.test/api/planner/projects");
+  const headers = f.calls[0].init.headers as Record<string, string>;
+  assert.equal(headers.Authorization, "Bearer tok");
+  assert.equal(headers["Accept-Language"], "nb");
+  await api.publish("p 1", { tradeIds: ["t1"], clientRequestId: "c1", acknowledged: true });
+  assert.equal(f.calls[1].url, "https://x.test/api/planner/projects/p%201/publish");
+  assert.equal(f.calls[1].init.method, "POST");
+  assert.deepEqual(JSON.parse(String(f.calls[1].init.body)), { tradeIds: ["t1"], clientRequestId: "c1", acknowledged: true });
+  await api.addMeasurement("r1", { kind: "DOOR", widthMm: 900, heightMm: 2100 });
+  assert.equal(f.calls[2].url, "https://x.test/api/planner/rooms/r1/measurements");
+  await api.updateProject("p1", 7, { title: "Nytt bad" });
+  assert.deepEqual(JSON.parse(String(f.calls[3].init.body)), { rowVersion: 7, title: "Nytt bad" });
+  await api.captureUploadUrl("r1", { method: "ROOMPLAN", files: [{ name: "room.usdz", contentType: "model/vnd.usdz+zip", bytes: 5 }] });
+  assert.equal(f.calls[4].url, "https://x.test/api/planner/rooms/r1/captures/upload-url");
+});
+
+test("errors: contract error body → code; network → retryable; disabled planner is not retryable", async () => {
+  const conflict = fakeFetch(() => ({ status: 409, body: { error: { code: "version_conflict", message: "Changed" } } }));
+  const api = createPlannerApi({ baseUrl: "https://x.test", getAccessToken: async () => "t", fetchImpl: conflict.impl });
+  await assert.rejects(api.getProject("p"), (e: PlannerApiError) => e.code === "version_conflict" && e.status === 409 && !e.retryable);
+  const down = fakeFetch(() => new TypeError("Network request failed"));
+  const api2 = createPlannerApi({ baseUrl: "https://x.test", getAccessToken: async () => "t", fetchImpl: down.impl });
+  await assert.rejects(api2.config(), (e: PlannerApiError) => e.code === "network_error" && e.retryable);
+  const disabled = fakeFetch(() => ({ status: 503, body: { error: { code: "planner_disabled", message: "" } } }));
+  const api3 = createPlannerApi({ baseUrl: "https://x.test", getAccessToken: async () => "t", fetchImpl: disabled.impl });
+  await assert.rejects(api3.config(), (e: PlannerApiError) => e.code === "planner_disabled" && !e.retryable);
+  const html = fakeFetch(() => ({ status: 502 }));
+  const api4 = createPlannerApi({ baseUrl: "https://x.test", getAccessToken: async () => "t", fetchImpl: html.impl });
+  await assert.rejects(api4.config(), (e: PlannerApiError) => e.code === "http_502" && e.retryable);
+});
+
+test("no token → unauthorized without a request", async () => {
+  const f = fakeFetch(() => ({ status: 200, body: {} }));
+  const api = createPlannerApi({ baseUrl: "https://x.test", getAccessToken: async () => null, fetchImpl: f.impl });
+  await assert.rejects(api.config(), (e: PlannerApiError) => e.code === "unauthorized");
+  assert.equal(f.calls.length, 0);
+});
