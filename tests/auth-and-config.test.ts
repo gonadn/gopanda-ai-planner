@@ -42,9 +42,13 @@ test("variants: names, bundle ids, schemes, slug, owner, runtime policy", () => 
   assert.equal(EAS_OWNER, "gonadns-team");
 });
 
-test("no EAS project id yet (eas init pending), so no updates URL", () => {
-  assert.equal((appJson.expo as { extra?: unknown }).extra, undefined);
-  assert.equal(configFor("production").updates, undefined);
+test("EAS updates URL exists only when eas init has written a project id", () => {
+  const projectId = (appJson.expo as { extra?: { eas?: { projectId?: string } } }).extra?.eas?.projectId;
+  const updates = configFor("production").updates as { url?: string } | undefined;
+  if (projectId) assert.equal(updates?.url, `https://u.expo.dev/${projectId}`);
+  else assert.equal(updates, undefined);
+  // the variant always comes from APP_VARIANT, never from a value stored in app.json
+  assert.equal((configFor("production").extra as { appVariant?: string }).appVariant, "production");
 });
 
 test("eas.json: one profile per variant with its channel; no secret values", () => {
