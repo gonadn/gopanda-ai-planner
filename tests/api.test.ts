@@ -65,3 +65,29 @@ test("no token → unauthorized without a request", async () => {
   await assert.rejects(api.config(), (e: PlannerApiError) => e.code === "unauthorized");
   assert.equal(f.calls.length, 0);
 });
+
+test("design, layout and plan-import routes follow the contract", async () => {
+  const f = fakeFetch((c) => ({ status: 200, body: c.url.includes("gallery") || c.url.endsWith("/designs") ? { items: [] } : { id: "d1" } }));
+  const api = createPlannerApi({ baseUrl: "https://x.test/api", getAccessToken: async () => "tok", fetchImpl: f.impl });
+  await api.gallery({ style: "MODERN", roomType: "LIVING_ROOM" });
+  assert.equal(f.calls[0].url, "https://x.test/api/planner/design/gallery?style=MODERN&roomType=LIVING_ROOM");
+  await api.gallery();
+  assert.equal(f.calls[1].url, "https://x.test/api/planner/design/gallery");
+  await api.createDesign("p1", { clientRequestId: "c", mode: "PROMPT", prompt: "x" });
+  assert.equal(f.calls[2].url, "https://x.test/api/planner/projects/p1/designs");
+  assert.equal(f.calls[2].init.method, "POST");
+  await api.listDesigns("p1");
+  assert.equal(f.calls[3].init.method, "GET");
+  await api.regenerateDesign("d 1", "c2");
+  assert.equal(f.calls[4].url, "https://x.test/api/planner/designs/d%201/regenerate");
+  assert.deepEqual(JSON.parse(String(f.calls[4].init.body)), { clientRequestId: "c2" });
+  await api.updateDesign("d1", { favourite: true });
+  assert.equal(f.calls[5].init.method, "PATCH");
+  await api.saveLayout("p1", { version: 1, items: [], finishes: {} }, 3);
+  assert.equal(f.calls[6].url, "https://x.test/api/planner/projects/p1/layout");
+  assert.equal(f.calls[6].init.method, "PUT");
+  assert.deepEqual(JSON.parse(String(f.calls[6].init.body)), { layout: { version: 1, items: [], finishes: {} }, rowVersion: 3 });
+  await api.importPlan("p1", "m1");
+  assert.equal(f.calls[7].url, "https://x.test/api/planner/projects/p1/plan-import");
+  assert.deepEqual(JSON.parse(String(f.calls[7].init.body)), { mediaId: "m1" });
+});

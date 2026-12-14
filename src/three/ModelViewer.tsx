@@ -3,7 +3,7 @@ import { PanResponder, StyleSheet, Text, View, type GestureResponderEvent, type 
 import { Canvas, useFrame, useThree } from "@react-three/fiber/native";
 import type * as THREE from "three";
 import type { ModelSpec } from "../geometry/mesh";
-import { buildScene } from "./buildScene";
+import { buildScene, type SceneOptions } from "./buildScene";
 import { applyOrbit, initialOrbit, projectLabels, rotateOrbit, zoomOrbit, type Orbit } from "./orbit";
 import { colors } from "../ui/theme";
 
@@ -16,13 +16,18 @@ function CameraRig({ orbit }: { orbit: Orbit }) {
   return null;
 }
 
-function Scene({ model }: { model: ModelSpec }) {
-  const group = useMemo(() => buildScene(model), [model]);
+function Scene({ model, options }: { model: ModelSpec; options?: SceneOptions }) {
+  const group = useMemo(() => buildScene(model, options), [model, options]);
   useEffect(() => () => {
+    const materials = new Set<THREE.Material>();
     group.traverse((o) => {
       const mesh = o as THREE.Mesh;
       mesh.geometry?.dispose?.();
+      const m = mesh.material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(m)) m.forEach((x) => materials.add(x));
+      else if (m) materials.add(m);
     });
+    materials.forEach((m) => m.dispose());
   }, [group]);
   return <primitive object={group} />;
 }
@@ -37,11 +42,21 @@ const distance = (e: GestureResponderEvent) => {
  * 3D model from PlanGeometry: expo-gl + @react-three/fiber/native. One finger orbits, two fingers zoom. Wall lengths
  * are drawn as native text projected with the same camera maths (src/three/orbit.ts), so labels stay crisp.
  */
-export function ModelViewer({ model, height = 380 }: { model: ModelSpec; height?: number }) {
+export function ModelViewer({ model, height = 380, sceneOptions, cameraKey }: {
+  model: ModelSpec;
+  height?: number;
+  /** Wall/floor finishes and the selected furniture (keep the object stable with useMemo). */
+  sceneOptions?: SceneOptions;
+  /** The camera is reset when this changes (default: on every new model). Pass a stable key while editing furniture. */
+  cameraKey?: string;
+}) {
   const [orbit, setOrbit] = useState<Orbit>(() => initialOrbit(model));
   const [size, setSize] = useState({ width: 0, height: 0 });
   const start = useRef<{ orbit: Orbit; pinch: number }>({ orbit, pinch: 0 });
-  useEffect(() => setOrbit(initialOrbit(model)), [model]);
+  const resetOn = cameraKey ?? model;
+  const modelRef = useRef(model);
+  modelRef.current = model;
+  useEffect(() => setOrbit(initialOrbit(modelRef.current)), [resetOn]);
 
   const responder = useMemo(
     () =>
@@ -78,7 +93,7 @@ export function ModelViewer({ model, height = 380 }: { model: ModelSpec; height?
         <directionalLight position={[6, 10, 4]} intensity={0.9} />
         <hemisphereLight args={[0xffffff, 0xd9c7a7, 0.35]} />
         <CameraRig orbit={orbit} />
-        <Scene model={model} />
+        <Scene model={model} options={sceneOptions} />
       </Canvas>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         {labels.map((l) => (

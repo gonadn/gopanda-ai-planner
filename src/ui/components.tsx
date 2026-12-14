@@ -99,6 +99,30 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
   );
 }
 
+/** Horizontally scrolling pill choices; tap the selected one again to clear it when `clearable`. */
+export function Chips<T extends string | number>({ options, value, onChange, clearable }: { options: { value: T; label: string }[]; value: T | null; onChange: (v: T | null) => void; clearable?: boolean }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <Pressable key={String(o.value)} onPress={() => onChange(active && clearable ? null : o.value)} style={[styles.chip, active && styles.chipActive]} accessibilityRole="button" accessibilityState={{ selected: active }}>
+            <Text style={[styles.chipText, active && styles.chipTextActive]} numberOfLines={1}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/** Colour dot; ringed when selected. */
+export function Swatch({ color, selected, onPress, label, size = 32 }: { color: string; selected?: boolean; onPress: () => void; label: string; size?: number }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: Boolean(selected) }}
+      style={[styles.swatch, { width: size, height: size, borderRadius: size / 2, backgroundColor: color }, selected && styles.swatchSelected]} />
+  );
+}
+
 export const styles = StyleSheet.create({
   screenScroll: { flex: 1, backgroundColor: colors.bg },
   screen: { padding: 16, gap: 12, backgroundColor: colors.bg, flexGrow: 1 },
@@ -134,4 +158,11 @@ export const styles = StyleSheet.create({
   segmentActive: { backgroundColor: colors.card },
   segmentText: { fontSize: 13, color: colors.brand },
   segmentTextActive: { fontWeight: "700" },
+  chips: { gap: 6, paddingVertical: 2 },
+  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border },
+  chipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
+  chipText: { fontSize: 13, color: colors.text, fontWeight: "600" },
+  chipTextActive: { color: "#fff" },
+  swatch: { borderWidth: 1, borderColor: colors.border },
+  swatchSelected: { borderWidth: 3, borderColor: colors.brand },
 });

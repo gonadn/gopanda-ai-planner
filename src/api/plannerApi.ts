@@ -1,7 +1,8 @@
 import type { PlanGeometry } from "../geometry/types";
 import type {
-  AssistantAction, AssistantMessage, CaptureFileName, CaptureTicket, Estimate, Media, MediaKind, Measurement, ModelResponse,
-  PlannerConfig, Project, ProjectFields, ProjectSummary, PublishResult, Room, Trade, UploadTicket,
+  AssistantAction, AssistantMessage, CaptureFileName, CaptureTicket, Design, Estimate, GalleryItem, LayoutResponse, Media, MediaKind,
+  Measurement, ModelResponse, PlanImportResult, PlannerConfig, Project, ProjectFields, ProjectSummary, PublishResult, Room, Trade,
+  UploadTicket,
 } from "./types";
 
 /**
@@ -140,6 +141,29 @@ export function createPlannerApi(options: PlannerApiOptions) {
       request<CaptureTicket>("POST", `/rooms/${id(roomId)}/captures/upload-url`, body),
     completeCapture: (captureId: string, geometry: PlanGeometry) => request<Room>("POST", `/captures/${id(captureId)}/complete`, { geometry }),
     model: (projectId: string) => request<ModelResponse>("GET", `/projects/${id(projectId)}/model`),
+
+    // Design studio (AI room redesign). Generation is asynchronous: poll getDesign until DONE / FAILED / BLOCKED.
+    gallery: async (filter: { style?: string | null; roomType?: string | null } = {}) => {
+      const q: string[] = [];
+      if (filter.style) q.push(`style=${encodeURIComponent(filter.style)}`);
+      if (filter.roomType) q.push(`roomType=${encodeURIComponent(filter.roomType)}`);
+      return (await request<{ items: GalleryItem[] }>("GET", `/design/gallery${q.length ? `?${q.join("&")}` : ""}`)).items ?? [];
+    },
+    listDesigns: async (projectId: string) => (await request<{ items: Design[] }>("GET", `/projects/${id(projectId)}/designs`)).items ?? [],
+    /** Body from buildDesignRequest (src/design/styles.ts); idempotent on clientRequestId. */
+    createDesign: (projectId: string, body: Record<string, unknown>) => request<Design>("POST", `/projects/${id(projectId)}/designs`, body, 60_000),
+    getDesign: (designId: string) => request<Design>("GET", `/designs/${id(designId)}`),
+    regenerateDesign: (designId: string, clientRequestId: string) => request<Design>("POST", `/designs/${id(designId)}/regenerate`, { clientRequestId }, 60_000),
+    updateDesign: (designId: string, fields: { favourite?: boolean }) => request<Design>("PATCH", `/designs/${id(designId)}`, fields),
+    deleteDesign: (designId: string) => request<void>("DELETE", `/designs/${id(designId)}`),
+
+    // Furnishing layout (furniture, wall paint, floor material). Optimistic concurrency on rowVersion.
+    getLayout: (projectId: string) => request<LayoutResponse>("GET", `/projects/${id(projectId)}/layout`),
+    saveLayout: (projectId: string, layout: unknown, rowVersion: LayoutResponse["rowVersion"]) =>
+      request<LayoutResponse>("PUT", `/projects/${id(projectId)}/layout`, { layout, rowVersion }),
+
+    // AI floor-plan import: rooms read from a CLEAN plan photo, returned as suggestions only.
+    importPlan: (projectId: string, mediaId: string) => request<PlanImportResult>("POST", `/projects/${id(projectId)}/plan-import`, { mediaId }, 90_000),
   };
 }
 

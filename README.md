@@ -9,10 +9,18 @@ A customer signs in with their **existing GoPanda customer account** (same sign-
 1. describes a renovation project (title, description, postcode, budget range, start, standard),
 2. plans it with the AI assistant, which asks follow-up questions, proposes trades (plumber, electrician, tiler,
    carpenter, demolition …), drafts tender texts, suggests measurements and shows an indicative estimate,
-3. measures rooms with a LiDAR scan (Apple RoomPlan), a guided ARCore capture or by typing them in,
+3. measures rooms with a LiDAR scan (Apple RoomPlan), a guided ARCore capture, by typing them in, by **drawing them on
+   a grid** (any shape, with doors and windows) or by **importing a floor-plan photo** (AI suggests rooms and sizes),
 4. adds photos and video,
-5. sees the rooms in 3D and as a 2D floor plan,
-6. edits the trades, chooses which ones to publish as Panda Anbud requests (free), confirms on a screen that shows
+5. **redesigns rooms with AI** (AI design tab): restyle a room photo in a preset style (Modern, Scandinavian,
+   Minimalist, Industrial, Vintage, Luxury, Japandi, Boho, Coastal, Farmhouse, Mid-century, Classic), replace an object
+   ("replace the table with an aquarium", optionally marked on the photo), match a reference picture or an inspiration
+   gallery picture, or generate from a free prompt; regenerate, favourite, compare before/after, share,
+6. **furnishes rooms** (Furnish tab): ~40 catalogue pieces placed in the measured rooms, dragged in the 2D plan, rotated,
+   resized, recoloured, duplicated and deleted, plus wall paint and floor material per room, all shown in 3D,
+7. collects favourites on **design boards** (by room, style or project, compared side by side),
+8. sees the rooms in 3D (all floors stacked or one floor at a time, dollhouse cutaway) and as a 2D floor plan,
+9. edits the trades, chooses which ones to publish as Panda Anbud requests (free), confirms on a screen that shows
    exactly what providers will see, and then follows each request.
 
 Product rules, enforced in the UI:
@@ -24,8 +32,14 @@ Product rules, enforced in the UI:
 - **Estimates are always "veiledende" (indicative).** With no data there is no price, and the app says why.
 - Only CLEAN photos and video that the customer chose to share reach providers. Address and budget stay hidden
   until the customer selects a provider.
-- **Not built yet:** Material Finder / product catalogue (awaiting approval). The data model leaves room for design
-  variants and material selections later.
+- **AI designs are illustrations**, labelled "AI-illustrasjon", never technical drawings or offers. Furnishing is a
+  design layer and never changes measurements. Plan-import rooms are AI suggestions added as unconfirmed values.
+- **Backend phase 2 needed:** the design studio, inspiration gallery, layout sync and plan import call routes in the
+  contract's "Design studio, furnishing and plan import" section. Until the server has them (and `/config` reports
+  `designEnabled` / `planImportEnabled`), the app shows "not switched on yet"; furnishing is kept on the device and
+  boards always live on the device. Hand-drawn rooms need nothing new (normal MANUAL capture upload).
+- **Not built yet:** Material Finder / product catalogue with real products and prices (awaiting approval),
+  subscriptions/paywall, AR furniture placement.
 
 The API contract is in [`docs/planner-api-contract.md`](docs/planner-api-contract.md). It includes the binding
 "Geometry definitions" that the backend and every client implement identically.
@@ -51,8 +65,11 @@ src/three/                   three.js adapter (buildScene), orbit camera + label
                              @react-three/fiber/native), FloorPlanView (react-native-svg)
 src/capture/                 capture method choice, ARCore result parser, capture upload (submitCapture), device glue
 src/upload/queue.ts          persistent SAS upload queue (resume + retry with back-off)
-src/planner/                 view logic: badges, publish preview, estimate, forms, error texts
-src/screens/                 screens and workspace tabs
+src/design/                  PURE TS: design styles + request builder, design boards store, furniture catalogue + layout
+                             operations (place, move, rotate, scale, finishes, parse), hand-drawn rooms → PlanGeometry
+src/planner/                 view logic: badges, publish preview, estimate, forms, error texts, floor names
+src/state/                   API + upload queue, design boards (device), project geometry + furnishing layout hooks
+src/screens/                 screens and workspace tabs (planning, rooms, AI design, furnish, 3D, media, trades), boards
 src/i18n/                    nb (primary) and en
 modules/roomplan/            local Expo module, Swift: Apple RoomPlan (iOS 17+, LiDAR)
 modules/arcore-room/         local Expo module, Kotlin: ARCore guided capture (Android)
@@ -166,6 +183,6 @@ values. Before showing tighter numbers, replace them with field results:
 - `npm test`: `node:test` via `tsx` (`tests/*.test.ts`). It covers the geometry formulas and their
   definitions (counter-clockwise normalisation, self-intersection rejection, opening bounds, half-away-from-zero
   rounding), the RoomPlan / ARCore / manual converters, the mesh and floor plan, the three.js scene, the orbit and
-  label projection, the API client, the upload queue, the capture submit flow, auth session handling, config
+  label projection, the API client, the upload queue, the capture submit flow, design requests, design boards, furniture layout operations, hand-drawn rooms, the dollhouse / single-floor / furniture model options, auth session handling, config
   variants, view logic and i18n completeness.
 - CI: `.github/workflows/ci.yml` (npm ci, typecheck, test on PRs and pushes to main) and `gitleaks.yml`.

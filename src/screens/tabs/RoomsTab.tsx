@@ -7,8 +7,11 @@ import type { MeasurementKind } from "../../geometry/types";
 import { useI18n } from "../../i18n/I18nProvider";
 import { errorKey } from "../../planner/errors";
 import { measurementBadges, roomAreasForDisplay } from "../../planner/present";
+import { FLOOR_CHOICES, floorName } from "../../planner/floors";
 import { usePlanner } from "../../state/PlannerProvider";
-import { Badge, Body, Button, Card, Field, Heading, Loading, Notice, Row, Screen, Segmented } from "../../ui/components";
+import { Badge, Body, Button, Card, Chips, Field, Heading, Loading, Notice, Row, Screen, Segmented } from "../../ui/components";
+import { DrawRoomEditor } from "../rooms/DrawRoomEditor";
+import { PlanImport } from "../rooms/PlanImport";
 import type { TabProps } from "../ProjectWorkspace";
 
 const KINDS: MeasurementKind[] = ["LENGTH", "WIDTH", "HEIGHT", "DOOR", "WINDOW"];
@@ -85,7 +88,9 @@ export function RoomsTab({ project, reload }: TabProps) {
   const { api } = usePlanner();
   const { t, locale } = useI18n();
   const [name, setName] = useState("");
-  const [open, setOpen] = useState<{ roomId: string; mode: "menu" | "manual" } | null>(null);
+  const [open, setOpen] = useState<{ roomId: string; mode: "menu" | "manual" | "draw" } | null>(null);
+  const [floor, setFloor] = useState<number>(0);
+  const [importing, setImporting] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "danger" | "info" } | null>(null);
   const options = useMemo(() => deviceCaptureOptions(), []);
@@ -128,6 +133,7 @@ export function RoomsTab({ project, reload }: TabProps) {
       <Notice tone="warn" text={t("rooms.scanNote")} />
       {notice ? <Notice tone={notice.tone} text={notice.text} /> : null}
       {busy === "capture" ? <Loading text={t("rooms.uploadingCapture")} /> : null}
+      {importing ? <PlanImport project={project} onChanged={reload} onClose={() => setImporting(false)} /> : <Button kind="secondary" title={t("import.button")} onPress={() => setImporting(true)} />}
       {project.rooms.length === 0 ? <Body muted>{t("rooms.empty")}</Body> : null}
       {project.rooms.map((room) => {
         const areas = roomAreasForDisplay(room);
@@ -135,7 +141,10 @@ export function RoomsTab({ project, reload }: TabProps) {
         return (
           <Card key={room.id}>
             <Row style={{ justifyContent: "space-between" }}>
-              <Heading>{room.name}</Heading>
+              <Row>
+                <Heading>{room.name}</Heading>
+                {room.floor !== null && room.floor !== 0 ? <Badge text={floorName(t, room.floor)} /> : null}
+              </Row>
               <Button small kind="ghost" title={t("common.delete")} onPress={() => run("room", () => api.deleteRoom(room.id))} />
             </Row>
             <Row>
@@ -161,8 +170,12 @@ export function RoomsTab({ project, reload }: TabProps) {
                     : <Button key="ar" kind="secondary" title={t("rooms.installArcore")} onPress={() => capture(room, "ARCORE_INSTALL")} disabled={busy !== null} />;
                   return <Button key="man" kind="secondary" title={t("rooms.manual")} onPress={() => setOpen({ roomId: room.id, mode: "manual" })} />;
                 })}
+                <Button kind="secondary" title={t("rooms.draw")} onPress={() => setOpen({ roomId: room.id, mode: "draw" })} disabled={busy !== null} />
                 <Button small kind="ghost" title={t("common.cancel")} onPress={() => setOpen(null)} />
               </View>
+            ) : null}
+            {isOpen && open.mode === "draw" ? (
+              <DrawRoomEditor room={room} onCancel={() => setOpen(null)} onSaved={() => { setOpen(null); setNotice({ text: t("draw.saved"), tone: "ok" }); void reload(); }} />
             ) : null}
             {isOpen && open.mode === "manual" ? (
               <View style={{ gap: 8 }}>
@@ -175,7 +188,9 @@ export function RoomsTab({ project, reload }: TabProps) {
       })}
       <Card>
         <Field label={t("rooms.name")} value={name} onChangeText={setName} placeholder="Bad" />
-        <Button title={t("rooms.add")} disabled={!name.trim()} busy={busy === "add"} onPress={() => run("add", async () => { await api.createRoom(project.id, { name: name.trim() }); setName(""); })} />
+        <Body muted>{t("rooms.floor")}</Body>
+        <Chips<number> value={floor} onChange={(v) => v !== null && setFloor(v)} options={FLOOR_CHOICES.map((f) => ({ value: f, label: floorName(t, f) }))} />
+        <Button title={t("rooms.add")} disabled={!name.trim()} busy={busy === "add"} onPress={() => run("add", async () => { await api.createRoom(project.id, { name: name.trim(), floor }); setName(""); })} />
       </Card>
     </Screen>
   );

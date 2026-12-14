@@ -177,3 +177,62 @@ client, so a wall is the same length everywhere.
   WINDOW measurements (widthMm × heightMm).
 - Round to 2 decimals only in the final response; compute in full precision. Lengths in measurements are integer mm
   (round half away from zero).
+
+## Design studio, furnishing and plan import (phase 2, client built 2026-12-14)
+
+Product rules (same as phase 1, plus):
+- AI designs are **illustrations**, never technical drawings, quotes or approvals. The app labels every generated image
+  "AI-illustrasjon". Designs never reach providers unless the customer later attaches them to a trade (not in this phase).
+- Source and reference photos must be CLEAN project media owned by the customer. Generated images are private to
+  the customer (short-lived read SAS like media). The server moderates prompts and results: rejected → `BLOCKED`.
+- Plan import results are **suggestions** (AI_SUGGESTED, always UNCONFIRMED). Nothing is created until the customer
+  accepts a room in the app, which then calls the normal room and measurement endpoints.
+- Furnishing layouts are a design layer: they never change PlanGeometry, measurements or areas.
+
+`GET /api/planner/config` gains `designEnabled: boolean` and `planImportEnabled: boolean` (absent = false).
+
+```
+GET    /api/planner/design/gallery?style=&roomType=      → { items: GalleryItem[] }   curated inspiration pictures
+POST   /api/planner/projects/:id/designs   { clientRequestId, mode, variants (1–4), roomId?, roomType?, sourceMediaId?,
+                                             referenceMediaId?, galleryItemId?, style?, prompt? (≤ 500), mask? }
+       → Design (status QUEUED)                         idempotent on clientRequestId
+       mode RESTYLE          needs sourceMediaId + style            (prompt optional)
+       mode REPLACE_OBJECT   needs sourceMediaId + prompt           (mask optional: {x,y,w,h} in 0..1 of the photo)
+       mode MATCH_REFERENCE  needs sourceMediaId + referenceMediaId | galleryItemId
+       mode PROMPT           needs prompt                           (sourceMediaId, style optional)
+GET    /api/planner/projects/:id/designs   → { items: Design[] }   newest first
+GET    /api/planner/designs/:id            → Design   (clients poll every 3 s while QUEUED/RUNNING)
+POST   /api/planner/designs/:id/regenerate { clientRequestId } → Design (new id, same inputs, new seed)
+PATCH  /api/planner/designs/:id            { favourite? }
+DELETE /api/planner/designs/:id
+
+GET    /api/planner/projects/:id/layout    → { layout: FurnishingLayout|null, rowVersion|null }
+PUT    /api/planner/projects/:id/layout    { layout: FurnishingLayout, rowVersion|null }  → { layout, rowVersion }
+                                           409 version_conflict when rowVersion is stale
+
+POST   /api/planner/projects/:id/plan-import  { mediaId }   (CLEAN photo/scan of a floor plan)
+       → { rooms: [{ name, floor|null, roomType|null, lengthMm|null, widthMm|null, heightMm|null, areaM2|null }], notes: string[] }
+```
+
+Errors: `design_disabled` (503), `design_limit_reached` (429, daily quota per customer), `content_blocked`,
+`media_not_clean`, `ai_unavailable`, `plan_unreadable`.
+
+### Shapes
+
+```
+Design      { id, projectId, roomId|null, mode, style|null, roomType|null, prompt|null, sourceMediaId|null,
+              referenceMediaId|null, galleryItemId|null, sourceUrl|null, status: "QUEUED"|"RUNNING"|"DONE"|"FAILED"|"BLOCKED",
+              images: [{ id, url|null, thumbnailUrl|null, width|null, height|null }], favourite, errorCode|null, createdAt }
+GalleryItem { id, style, roomType, title|null, imageUrl, thumbnailUrl|null }
+style       MODERN | SCANDINAVIAN | MINIMALIST | INDUSTRIAL | VINTAGE | LUXURY | JAPANDI | BOHEMIAN | COASTAL | FARMHOUSE |
+            MIDCENTURY | CLASSIC
+roomType    LIVING_ROOM | BEDROOM | KITCHEN | BATHROOM | DINING_ROOM | OFFICE | KIDS_ROOM | HALLWAY | LAUNDRY | OUTDOOR
+FurnishingLayout { version: 1,
+                   items: [{ id, roomId, category, position: [x,z], elevation, rotationY, size: [w,h,d], color: "#rrggbb" }],
+                   finishes: { [roomId]: { wallPaint|null, floorMaterial|null } } }
+              Coordinates are the room geometry's plan [x,z] in metres; rotationY as for PlanGeometry objects.
+              Max 300 items. Server validates shape and limits only (src/design/furniture.ts parseLayout is the reference).
+```
+
+Hand-drawn rooms (any polygon, drawn on a grid in the app) need no new route: the app sends them as PlanGeometry with
+`source: "MANUAL"` through the normal capture upload (`captures/upload-url` + `complete`).
