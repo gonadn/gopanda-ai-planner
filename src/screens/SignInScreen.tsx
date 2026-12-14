@@ -6,12 +6,13 @@ import { googleFailureKey, type GoogleFailureKey } from "../auth/googleSignInErr
 import { nativeGoogleReadiness } from "../auth/nativeGoogle";
 import { appConfig } from "../config";
 import { useI18n } from "../i18n/I18nProvider";
-import { Body, Button, Card, Field, Notice, Screen, Title, Toggle } from "../ui/components";
+import { Body, Button, Card, Field, Notice, Row, Screen, Title, Toggle } from "../ui/components";
+import { Preferences } from "../ui/Preferences";
 
 /** Sign in with the existing GoPanda customer account (same backend sign-in as gopanda-mobile): e-mail or Google. */
 export function SignInScreen() {
   const { login, loginGoogle, busy, warning } = useCustomerAuth();
-  const { t, locale, setLocale } = useI18n();
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
@@ -54,7 +55,10 @@ export function SignInScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Screen>
-        <Title>{t("appName")}</Title>
+        <Row style={{ justifyContent: "space-between" }}>
+          <Title>{t("appName")}</Title>
+          <Preferences />
+        </Row>
         <Body muted>{t("signin.lead")}</Body>
         {!configured ? <Notice tone="danger" text={t("signin.notConfigured")} /> : null}
         <Card>
@@ -71,7 +75,6 @@ export function SignInScreen() {
             </>
           ) : null}
         </Card>
-        <Button kind="ghost" title={t("lang.switch")} onPress={() => setLocale(locale === "nb" ? "en" : "nb")} />
       </Screen>
     </KeyboardAvoidingView>
   );

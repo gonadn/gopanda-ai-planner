@@ -64,7 +64,8 @@
         }
       ],
       "./modules/roomplan/app.plugin.js",
-      "./modules/arcore-room/app.plugin.js"
+      "./modules/arcore-room/app.plugin.js",
+      "./plugins/androidWindowsCmake.js"
     ],
     "web": {
       "favicon": "./assets/branding/favicon.png"

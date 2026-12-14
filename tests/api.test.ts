@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPlannerApi, normaliseBaseUrl, PlannerApiError } from "../src/api/plannerApi";
+import { createPlannerApi, normaliseBaseUrl, parseError, PlannerApiError } from "../src/api/plannerApi";
 
 type Call = { url: string; init: RequestInit };
 
@@ -64,4 +64,24 @@ test("no token → unauthorized without a request", async () => {
   const api = createPlannerApi({ baseUrl: "https://x.test", getAccessToken: async () => null, fetchImpl: f.impl });
   await assert.rejects(api.config(), (e: PlannerApiError) => e.code === "unauthorized");
   assert.equal(f.calls.length, 0);
+});
+
+test("parseError: a bare 404 means the planner routes are not deployed (not_installed); a coded 404 keeps its code", async () => {
+  const bare = await parseError({ status: 404, json: async () => { throw new Error("not json"); } });
+  assert.equal(bare.code, "not_installed");
+  const coded = await parseError({ status: 404, json: async () => ({ error: { code: "project_not_found" } }) });
+  assert.equal(coded.code, "project_not_found");
+});
+
+test("createProject returns the Project for both server shapes (plain and { created, project })", async () => {
+  const project = { id: "7", title: "Bad" };
+  for (const body of [project, { created: true, project }]) {
+    const api = createPlannerApi({
+      baseUrl: "https://example.test/api",
+      getAccessToken: async () => "token",
+      fetchImpl: (async () => new Response(JSON.stringify(body), { status: 201, headers: { "Content-Type": "application/json" } })) as typeof fetch,
+    });
+    const out = await api.createProject({ clientRequestId: "c1", title: "Bad" } as never);
+    assert.equal(out.id, "7");
+  }
 });

@@ -5,12 +5,16 @@ import { useCustomerAuth } from "../auth/CustomerAuthProvider";
 import { useI18n } from "../i18n/I18nProvider";
 import { errorKey } from "../planner/errors";
 import { usePlanner } from "../state/PlannerProvider";
-import { Badge, Body, Button, Card, Heading, Loading, Notice, Row, styles, Title } from "../ui/components";
+import { Badge, Body, Button, Card, Heading, Loading, Notice, Row, Title, useUiStyles } from "../ui/components";
+import { Preferences } from "../ui/Preferences";
+import { useTheme } from "../ui/ThemeProvider";
 
 export function ProjectsScreen({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: () => void }) {
   const { api, config, configError, reloadConfig } = usePlanner();
   const { signout, session } = useCustomerAuth();
-  const { t, locale, setLocale } = useI18n();
+  const { t } = useI18n();
+  const styles = useUiStyles();
+  const { colors } = useTheme();
   const [items, setItems] = useState<ProjectSummary[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -35,11 +39,11 @@ export function ProjectsScreen({ onOpen, onNew }: { onOpen: (id: string) => void
   const disabled = config ? !config.enabled : Boolean(configError && ["planner_disabled", "not_installed"].includes((configError as { code?: string }).code ?? ""));
 
   return (
-    <ScrollView style={styles.screenScroll} contentContainerStyle={styles.screen} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
+    <ScrollView style={styles.screenScroll} contentContainerStyle={styles.screen} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} colors={[colors.brand]} progressBackgroundColor={colors.card} />}>
       <Row style={{ justifyContent: "space-between" }}>
         <Title>{t("projects.title")}</Title>
         <Row>
-          <Button small kind="ghost" title={t("lang.switch")} onPress={() => setLocale(locale === "nb" ? "en" : "nb")} />
+          <Preferences />
           <Button small kind="secondary" title={t("common.signout")} onPress={() => void signout()} />
         </Row>
       </Row>

@@ -164,6 +164,12 @@ const nb = {
   "publish.done": "Publisert! Du får beskjed når det kommer tilbud.",
   "publish.unconfirmedWarning": "Noen mål er ikke bekreftet. Tilbyderne ser at de må kontrollmåles.",
   "lang.switch": "English",
+  "theme.system": "System",
+  "theme.light": "Lys",
+  "theme.dark": "Mørk",
+  "prefs.theme": "Tema",
+  "prefs.language": "Språk",
+  "prefs.close": "Lukk",
 } as const;
 
 export type StringKey = keyof typeof nb;
@@ -333,6 +339,12 @@ const en: Record<StringKey, string> = {
   "publish.done": "Published! You will be notified when offers arrive.",
   "publish.unconfirmedWarning": "Some measurements are unconfirmed. Providers see that they must be checked on site.",
   "lang.switch": "Norsk",
+  "theme.system": "System",
+  "theme.light": "Light",
+  "theme.dark": "Dark",
+  "prefs.theme": "Theme",
+  "prefs.language": "Language",
+  "prefs.close": "Close",
 };
 
 export const STRINGS = { nb, en } as const;
