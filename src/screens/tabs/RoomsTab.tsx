@@ -116,8 +116,12 @@ export function RoomsTab({ project, reload }: TabProps) {
       setNotice(result ? { text: t("rooms.captureSaved"), tone: "ok" } : null);
       setOpen(null);
       await reload();
-    } catch {
-      setNotice({ text: t("rooms.captureFailed"), tone: "danger" });
+    } catch (e) {
+      // Known causes get their own text; otherwise show the safe error code so a failure can be traced.
+      const key = errorKey(e);
+      const raw = (e as { code?: unknown } | null)?.code;
+      const code = typeof raw === "string" && /^[a-z0-9_]{1,60}$/i.test(raw) ? raw : null;
+      setNotice({ text: key !== "common.error" ? t(key) : `${t("rooms.captureFailed")}${code ? ` (${code})` : ""}`, tone: "danger" });
     } finally {
       setBusy(null);
     }
