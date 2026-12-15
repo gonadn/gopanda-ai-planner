@@ -64,7 +64,8 @@
         }
       ],
       "./modules/roomplan/app.plugin.js",
-      "./modules/arcore-room/app.plugin.js"
+      "./modules/arcore-room/app.plugin.js",
+      "./plugins/with-windows-cmake.js"
     ],
     "web": {
       "favicon": "./assets/branding/favicon.png"
@@ -72,7 +73,7 @@
     "extra": {
       "appVariant": "development",
       "eas": {
-        "projectId": "ea7f3360-7273-492c-8894-2ebdd9fd3da1"
+        "projectId": "9ec70d8b-5f41-4954-8574-84c5d2fe8769"
       }
     }
   }
