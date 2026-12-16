@@ -31,6 +31,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const variant = resolveVariant();
   const v = VARIANTS[variant];
   const projectId: string | undefined = config.extra?.eas?.projectId;
+  // Google sign-in on iOS needs the reversed iOS client ID as a URL scheme (same Google project as gopanda-mobile).
+  const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim();
+  const iosGoogleScheme = iosClientId?.endsWith(".apps.googleusercontent.com")
+    ? `com.googleusercontent.apps.${iosClientId.replace(".apps.googleusercontent.com", "")}` : undefined;
   return {
     ...config,
     name: v.name,
@@ -39,7 +43,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     version: config.version ?? "1.0.0",
     scheme: v.scheme,
     android: { ...config.android, package: v.id },
-    ios: { ...config.ios, bundleIdentifier: v.id },
+    ios: { ...config.ios, bundleIdentifier: v.id, usesAppleSignIn: true },
+    plugins: [
+      ...(config.plugins ?? []),
+      "expo-apple-authentication",
+      "expo-web-browser",
+      ...(iosGoogleScheme ? [["@react-native-google-signin/google-signin", { iosUrlScheme: iosGoogleScheme }] as [string, object]] : []),
+    ],
     // Bump "version" in app.json for every native change; JS-only changes ship as EAS updates on the same version.
     runtimeVersion: { policy: "appVersion" },
     ...(projectId ? { updates: { url: `https://u.expo.dev/${projectId}`, checkAutomatically: "ON_LOAD", fallbackToCacheTimeout: 0 } } : {}),
