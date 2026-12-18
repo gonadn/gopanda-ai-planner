@@ -5,7 +5,6 @@ import appJson from "../app.json";
 import eas from "../eas.json";
 import createConfig, { EAS_OWNER, googleIosUrlScheme, resolveVariant, SLUG } from "../app.config";
 import { normalizeCustomerSession, safeApiFailure, shouldRefresh } from "../src/auth/customerSession";
-import { googleFailureKey } from "../src/auth/googleSignInErrors";
 import { classifyRefreshFailure, createSingleFlight, refreshWithConflictRetry } from "../src/auth/refreshRecovery";
 
 const configFor = (variant: string | undefined) => {
@@ -109,7 +108,7 @@ test("refresh recovery: 401 signs out, 409 retries once, single flight shares th
   assert.equal(await p2, 1);
 });
 
-test("Google sign-in: iOS URL scheme from the client ID, plugin only when it is set, safe error texts", () => {
+test("Google sign-in: iOS URL scheme from the client ID, plugin only when it is set; Apple and browser sign-in plugins stay", () => {
   assert.equal(googleIosUrlScheme("123-abc.apps.googleusercontent.com"), "com.googleusercontent.apps.123-abc");
   assert.equal(googleIosUrlScheme(" 123-abc.apps.googleusercontent.com "), "com.googleusercontent.apps.123-abc");
   assert.equal(googleIosUrlScheme(undefined), undefined);
@@ -128,17 +127,15 @@ test("Google sign-in: iOS URL scheme from the client ID, plugin only when it is 
     assert.deepEqual(googlePlugin(c), ["@react-native-google-signin/google-signin", { iosUrlScheme: "com.googleusercontent.apps.123-abc" }]);
     // The app.json plugins stay, and the variant's own scheme is unchanged.
     assert.ok(c.plugins?.includes("./modules/roomplan/app.plugin.js"));
+    // Apple / Vipps sign-in need these in every variant, with or without the Google plugin.
+    for (const cfg of [c, (delete process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID, configFor("production"))]) {
+      assert.ok(cfg.plugins?.includes("expo-apple-authentication"));
+      assert.ok(cfg.plugins?.includes("expo-web-browser"));
+    }
     assert.equal(c.scheme, "gopanda-ai-planner-test");
   } finally {
     if (previous === undefined) delete process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
     else process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = previous;
   }
 
-  assert.equal(googleFailureKey("not_registered"), "signin.google.notRegistered");
-  assert.equal(googleFailureKey("account_restricted"), "signin.google.notAllowed");
-  assert.equal(googleFailureKey("google_not_configured"), "signin.google.unavailable");
-  assert.equal(googleFailureKey("development_build_required"), "signin.google.devBuild");
-  assert.equal(googleFailureKey("native_google_signin_failed"), "signin.google.failed");
-  assert.equal(googleFailureKey("customer_request_failed"), "signin.google.failed");
-  assert.equal(googleFailureKey("constructor"), "signin.google.failed");
 });

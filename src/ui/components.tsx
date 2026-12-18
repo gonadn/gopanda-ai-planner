@@ -149,9 +149,43 @@ const makeStyles = (c: Palette) =>
     segmentActive: { backgroundColor: c.card },
     segmentText: { fontSize: 13, color: c.accent },
     segmentTextActive: { fontWeight: "700" },
+    chips: { gap: 6, paddingVertical: 2 },
+    chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
+    chipActive: { backgroundColor: c.brand, borderColor: c.brand },
+    chipText: { fontSize: 13, color: c.text, fontWeight: "600" },
+    chipTextActive: { color: c.onBrand },
+    swatch: { borderWidth: 1, borderColor: c.border },
+    swatchSelected: { borderWidth: 3, borderColor: c.brand },
   });
 
 /** The shared styles for the current theme (screens use screenScroll / screen for their own ScrollViews). */
 export function useUiStyles() {
   return useThemedStyles(makeStyles);
 }
+
+/** Horizontally scrolling pill choices; tap the selected one again to clear it when `clearable`. */
+export function Chips<T extends string | number>({ options, value, onChange, clearable }: { options: { value: T; label: string }[]; value: T | null; onChange: (v: T | null) => void; clearable?: boolean }) {
+  const styles = useUiStyles();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <Pressable key={String(o.value)} onPress={() => onChange(active && clearable ? null : o.value)} style={[styles.chip, active && styles.chipActive]} accessibilityRole="button" accessibilityState={{ selected: active }}>
+            <Text style={[styles.chipText, active && styles.chipTextActive]} numberOfLines={1}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/** Colour dot; ringed when selected. */
+export function Swatch({ color, selected, onPress, label, size = 32 }: { color: string; selected?: boolean; onPress: () => void; label: string; size?: number }) {
+  const styles = useUiStyles();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: Boolean(selected) }}
+      style={[styles.swatch, { width: size, height: size, borderRadius: size / 2, backgroundColor: color }, selected && styles.swatchSelected]} />
+  );
+}
+

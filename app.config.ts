@@ -54,14 +54,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     version: config.version ?? "1.0.0",
     scheme: v.scheme,
     android: { ...config.android, package: v.id },
-    ios: { ...config.ios, bundleIdentifier: v.id },
+    ios: { ...config.ios, bundleIdentifier: v.id, usesAppleSignIn: true },
+    plugins: [
+      ...(config.plugins ?? []),
+      "expo-apple-authentication",
+      "expo-web-browser",
+      ...(googleIosScheme ? [["@react-native-google-signin/google-signin", { iosUrlScheme: googleIosScheme }] as [string, { iosUrlScheme: string }]] : []),
+    ],
     // Bump "version" in app.json for every native change; JS-only changes ship as EAS updates on the same version.
     runtimeVersion: { policy: "appVersion" },
     ...(projectId ? { updates: { url: `https://u.expo.dev/${projectId}`, checkAutomatically: "ON_LOAD", fallbackToCacheTimeout: 0 } } : {}),
     extra: { ...config.extra, appVariant: variant },
-    plugins: [
-      ...(config.plugins ?? []),
-      ...(googleIosScheme ? [["@react-native-google-signin/google-signin", { iosUrlScheme: googleIosScheme }] as [string, { iosUrlScheme: string }]] : []),
-    ],
   };
 };

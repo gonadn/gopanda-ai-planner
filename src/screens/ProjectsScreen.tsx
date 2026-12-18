@@ -9,7 +9,7 @@ import { Badge, Body, Button, Card, Heading, Loading, Notice, Row, Title, useUiS
 import { Preferences } from "../ui/Preferences";
 import { useTheme } from "../ui/ThemeProvider";
 
-export function ProjectsScreen({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: () => void }) {
+export function ProjectsScreen({ onOpen, onNew, onBoards }: { onOpen: (id: string) => void; onNew: () => void; onBoards: () => void }) {
   const { api, config, configError, reloadConfig } = usePlanner();
   const { signout, session } = useCustomerAuth();
   const { t } = useI18n();
@@ -51,6 +51,7 @@ export function ProjectsScreen({ onOpen, onNew }: { onOpen: (id: string) => void
       {disabled ? <Notice tone="warn" text={t(configError ? errorKey(configError) : "common.disabled")} /> : null}
       {error ? <Notice tone="danger" text={t(errorKey(error))} /> : null}
       <Button title={t("projects.new")} onPress={onNew} disabled={disabled} />
+      <Button kind="secondary" title={t("boards.open")} onPress={onBoards} />
       {items === null && !error ? <Loading text={t("common.loading")} /> : null}
       {items?.length === 0 ? <Body muted>{t("projects.empty")}</Body> : null}
       {items?.map((p) => (

@@ -13,7 +13,7 @@
     "build": "npx expo prebuild --clean",
     "gradle": "cd android && gradlew.bat --stop && if exist app\\.cxx rmdir /s /q app\\.cxx",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "tsx --test tests/*.test.ts tests/*.test.mjs",
     "check": "npm run typecheck && npm test",
     "export:android": "expo export --platform android",
     "build:dev:android": "eas build --platform android --profile development",
@@ -24,7 +24,8 @@
     "build:production": "eas build --platform all --profile production",
     "update:preview": "eas update --channel preview",
     "update:production": "eas update --channel production",
-    "prett": "npx prettier --write ."
+    "prett": "npx prettier --write .",
+    "web": "expo start --web"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
@@ -33,6 +34,7 @@
     "@react-three/fiber": "9.8.2",
     "axios": "^1.22.0",
     "expo": "~58.1.3",
+    "expo-apple-authentication": "~58.0.3",
     "expo-asset": "~58.0.21",
     "expo-build-properties": "~58.0.12",
     "expo-constants": "~58.0.16",
@@ -47,6 +49,7 @@
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
     "expo-updates": "~58.0.23",
+    "expo-web-browser": "~58.1.0",
     "node-forge": "^1.4.0",
     "react": "19.3.0",
     "react-native": "0.88.2",

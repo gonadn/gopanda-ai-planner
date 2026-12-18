@@ -1,6 +1,6 @@
-// Copied from gopanda-mobile src/auth/customerApi.ts (2026-12-13). Changes: password and Google sign-in only (Apple /
-// Vipps need allowed return schemes for this app; see README). Same backend endpoints:
-// POST /api/auth/signin/customer-native (encrypted credentials), /refresh, /signout, /api/auth/signin/social/mobile/google.
+// Copied from gopanda-mobile src/auth/customerApi.ts (2026-12-13; social sign-in added 2026-12-16). Same backend
+// endpoints: POST /api/auth/signin/customer-native (encrypted credentials), /refresh, /signout, and the customer
+// app's social sign-in (/auth/signin/social/mobile/*, /auth/social/mobile/*/start).
 import axios from 'axios';
 import * as Crypto from 'expo-crypto';
 import forge from 'node-forge';
@@ -33,13 +33,18 @@ export async function customerRequest(operation: string, payload: object, timeou
   return response.data;
 }
 
-/** Google for registered customers: POST /auth/signin/social/mobile/google (never creates an account). */
-export async function googleSignIn(idToken: string): Promise<any> {
-  const response = await axios.post(`${customerApiRoot()}/auth/signin/social/mobile/google`, { id_token: idToken }, {
+/** Google / Apple / Vipps for registered customers: POST /auth/signin/social/mobile/<operation> (never creates). */
+export async function socialRequest(operation: 'google' | 'apple' | 'exchange', payload: object): Promise<any> {
+  const response = await axios.post(`${customerApiRoot()}/auth/signin/social/mobile/${operation}`, payload, {
     timeout: 20_000, withCredentials: false,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
   });
   return response.data;
+}
+
+/** Browser sign-in start page (Vipps everywhere, Apple on Android); the server sends the user back to returnUrl. */
+export function socialStartUrl(provider: 'apple' | 'vipps', returnUrl: string): string {
+  return `${customerApiRoot()}/auth/social/mobile/${provider}/start?return=${encodeURIComponent(returnUrl)}`;
 }
 
 export async function passwordSignIn(email: string, password: string): Promise<any> {

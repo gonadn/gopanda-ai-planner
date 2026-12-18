@@ -1,10 +1,15 @@
-// Copied from gopanda-mobile src/auth/CustomerAuthProvider.tsx (2026-12-13). Changes: password and Google sign-in
-// only (no Apple / Vipps yet), no push-token unregistration (no push in this app yet). The session handling (single
-// flight refresh, 409 conflict retry, unknown-outcome recovery, two-slot SecureStore) is unchanged.
+// Copied from gopanda-mobile src/auth/CustomerAuthProvider.tsx (2026-12-13; Google / Apple / Vipps 2026-12-16).
+// Changes: no push-token unregistration (no push in this app yet); the browser sign-in returns to this app's own
+// scheme. The session handling (single flight refresh, 409 conflict retry, unknown-outcome recovery, two-slot
+// SecureStore) is unchanged.
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { googleSignIn, passwordSignIn, refreshCustomer, revokeCustomer } from './customerApi';
-import { clearNativeGoogleAccount, getNativeGoogleIdToken } from './nativeGoogle';
+import Constants from 'expo-constants';
+import * as WebBrowser from 'expo-web-browser';
+import { passwordSignIn, refreshCustomer, revokeCustomer, socialRequest, socialStartUrl } from './customerApi';
+import { parseSocialReturn } from './socialSignInRules';
+import { getNativeGoogleIdToken, clearNativeGoogleAccount } from './nativeGoogle';
+import { getAppleSignInPayload } from './nativeApple';
 import { loadCustomerSession, saveCustomerSession, clearCustomerSession } from './customerStorage';
 import { CustomerSession, normalizeCustomerSession, safeApiFailure, shouldRefresh } from './customerSession';
 import {
@@ -17,8 +22,11 @@ interface CustomerAuth {
   busy: boolean;
   warning: string | null;
   login: (email: string, password: string, remember: boolean) => Promise<void>;
-  /** True when signed in; false when cancelled or another sign-in is running. */
   loginGoogle: (remember: boolean) => Promise<boolean>;
+  /** Sign in with Apple: the native sheet on iPhone/iPad. */
+  loginApple: (remember: boolean) => Promise<boolean>;
+  /** Vipps (every device) and Apple on Android: the provider's page in a browser sheet, back to this app. */
+  loginBrowser: (provider: 'vipps' | 'apple', remember: boolean) => Promise<boolean>;
   signout: () => Promise<void>;
   refresh: () => Promise<void>;
   getAccessToken: () => Promise<string | null>;
@@ -195,7 +203,23 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const loginGoogle = useCallback((remember: boolean) => runLogin(async () => {
     const idToken = await getNativeGoogleIdToken();
     // Registered customers only (the server never creates an account from a Google sign-in).
-    return idToken ? googleSignIn(idToken) : null;
+    return idToken ? socialRequest('google', { id_token: idToken }) : null;
+  }, remember), [runLogin]);
+
+  const loginApple = useCallback((remember: boolean) => runLogin(async () => {
+    const payload = await getAppleSignInPayload();
+    return payload ? socialRequest('apple', { identity_token: payload.identity_token, raw_nonce: payload.raw_nonce }) : null;
+  }, remember), [runLogin]);
+
+  const loginBrowser = useCallback((provider: 'vipps' | 'apple', remember: boolean) => runLogin(async () => {
+    // This variant's scheme (gopanda-ai-planner, -test, -dev); joserver allows it for the customer app's social sign-in.
+    const returnUrl = `${Constants.expoConfig?.scheme}://auth/social`;
+    const result = await WebBrowser.openAuthSessionAsync(socialStartUrl(provider, returnUrl), returnUrl);
+    if (result.type !== 'success') return null;
+    const outcome = parseSocialReturn(result.url, returnUrl);
+    if (!outcome) throw new Error('customer_request_failed');
+    if ('error' in outcome) throw new Error(outcome.error);
+    return socialRequest('exchange', { code: outcome.code });
   }, remember), [runLogin]);
 
   const signout = useCallback(async () => {
@@ -233,7 +257,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
     return now.accessToken;
   }, [refresh]);
 
-  return <Context.Provider value={{ session, restoring, busy, warning, login, loginGoogle, signout, refresh, getAccessToken }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ session, restoring, busy, warning, login, loginGoogle, loginApple, loginBrowser, signout, refresh, getAccessToken }}>{children}</Context.Provider>;
 };
 
 export function useCustomerAuth(): CustomerAuth {

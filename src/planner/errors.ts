@@ -14,6 +14,13 @@ export function errorKey(error: unknown): StringKey {
     case "ai_unavailable": return "ai.unavailable";
     case "malware_scanning_unavailable":
     case "storage_unavailable": return "media.uploadsPaused";
+    case "design_disabled": return "design.disabled";
+    case "design_limit_reached": return "design.limit";
+    case "content_blocked": return "design.blocked";
+    case "plan_unreadable": return "import.unreadable";
+    case "board_name_required": return "boards.nameRequired";
+    case "board_limit":
+    case "board_full": return "boards.limit";
     default: return "common.error";
   }
 }

@@ -4,15 +4,17 @@ import { BackHandler, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { CustomerAuthProvider, useCustomerAuth } from "./src/auth/CustomerAuthProvider";
 import { I18nProvider, useI18n } from "./src/i18n/I18nProvider";
+import { BoardsScreen } from "./src/screens/BoardsScreen";
 import { NewProjectScreen } from "./src/screens/NewProjectScreen";
 import { ProjectsScreen } from "./src/screens/ProjectsScreen";
 import { ProjectWorkspace } from "./src/screens/ProjectWorkspace";
 import { SignInScreen } from "./src/screens/SignInScreen";
+import { BoardsProvider } from "./src/state/BoardsProvider";
 import { PlannerProvider } from "./src/state/PlannerProvider";
 import { Loading } from "./src/ui/components";
 import { ThemeProvider, useTheme } from "./src/ui/ThemeProvider";
 
-type Route = { name: "projects" } | { name: "new" } | { name: "project"; id: string };
+type Route = { name: "projects" } | { name: "new" } | { name: "project"; id: string } | { name: "boards" };
 
 function SignedIn() {
   const [route, setRoute] = useState<Route>({ name: "projects" });
@@ -25,8 +27,9 @@ function SignedIn() {
     return () => sub.remove();
   }, [route]);
   if (route.name === "new") return <NewProjectScreen onCreated={(id) => setRoute({ name: "project", id })} onCancel={() => setRoute({ name: "projects" })} />;
+  if (route.name === "boards") return <BoardsScreen onBack={() => setRoute({ name: "projects" })} />;
   if (route.name === "project") return <ProjectWorkspace projectId={route.id} onBack={() => setRoute({ name: "projects" })} />;
-  return <ProjectsScreen onOpen={(id) => setRoute({ name: "project", id })} onNew={() => setRoute({ name: "new" })} />;
+  return <ProjectsScreen onOpen={(id) => setRoute({ name: "project", id })} onNew={() => setRoute({ name: "new" })} onBoards={() => setRoute({ name: "boards" })} />;
 }
 
 function Root() {
@@ -36,12 +39,17 @@ function Root() {
   if (!session) return <SignInScreen />;
   return (
     <PlannerProvider>
-      <SignedIn />
+      <BoardsProvider>
+        <SignedIn />
+      </BoardsProvider>
     </PlannerProvider>
   );
 }
 
-/** GoPanda Vision (repo gopanda-ai-planner): plan a renovation, measure rooms, see them in 3D, publish Panda Anbud requests. */
+/**
+ * GoPanda Vision (repo gopanda-ai-planner): plan a renovation, measure or draw rooms, redesign them with AI, furnish them
+ * in 2D/3D, collect ideas on design boards, publish Panda Anbud requests.
+ */
 export default function App() {
   return (
     <SafeAreaProvider>

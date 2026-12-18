@@ -1,4 +1,5 @@
 // Metro for GoPanda Vision. Generated native output (CNG) and native module build folders are never crawled.
+const path = require("path");
 const { getDefaultConfig } = require("expo/metro-config");
 
 const config = getDefaultConfig(__dirname);
@@ -15,7 +16,6 @@ config.resolver.blockList = [
 // compiled imports and @react-three/fiber) starts with process.emitWarning(), which does not exist in React
 // Native: "TypeError: undefined is not a function" at app start (red screen in debug, instant crash in release).
 // Resolve "three" to the ES module build instead, for all importers, so there is still one three instance.
-const path = require("path");
 const THREE_ESM = path.join(__dirname, "node_modules", "three", "build", "three.module.js");
 const upstreamResolve = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {

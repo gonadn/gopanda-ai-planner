@@ -49,3 +49,8 @@ export async function captureArcore(api: PlannerApi, room: { id: string; name: s
   const geometry = guidedGeometry({ ...capture, roomName: room.name }, room.id, deviceInfo());
   return submitCapture(deps(api), room.id, geometry);
 }
+
+/** A room drawn by hand (src/design/drawRoom.ts): MANUAL geometry through the same upload as a scan. */
+export async function submitDrawnRoom(api: PlannerApi, roomId: string, geometry: PlanGeometry): Promise<Room> {
+  return submitCapture(deps(api), roomId, geometry);
+}

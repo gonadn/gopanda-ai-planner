@@ -7,14 +7,16 @@ import { usePlanner } from "../state/PlannerProvider";
 import { Badge, Body, Button, Loading, Notice, Row, Title } from "../ui/components";
 import type { Palette } from "../ui/theme";
 import { useTheme, useThemedStyles } from "../ui/ThemeProvider";
+import { DesignTab } from "./tabs/DesignTab";
+import { FurnishTab } from "./tabs/FurnishTab";
 import { MediaTab } from "./tabs/MediaTab";
 import { ModelTab } from "./tabs/ModelTab";
 import { PlanningTab } from "./tabs/PlanningTab";
 import { RoomsTab } from "./tabs/RoomsTab";
 import { TradesTab } from "./tabs/TradesTab";
 
-export type TabKey = "planning" | "rooms" | "media" | "model" | "trades";
-const TABS: TabKey[] = ["planning", "rooms", "media", "model", "trades"];
+export type TabKey = "planning" | "rooms" | "design" | "furnish" | "media" | "model" | "trades";
+const TABS: TabKey[] = ["planning", "rooms", "design", "furnish", "model", "media", "trades"];
 
 export interface TabProps {
   project: Project;
@@ -65,6 +67,8 @@ export function ProjectWorkspace({ projectId, onBack }: { projectId: string; onB
         <View style={{ flex: 1 }}>
           {tab === "planning" ? <PlanningTab project={project} setProject={setProject} reload={reload} /> : null}
           {tab === "rooms" ? <RoomsTab project={project} setProject={setProject} reload={reload} /> : null}
+          {tab === "design" ? <DesignTab project={project} setProject={setProject} reload={reload} /> : null}
+          {tab === "furnish" ? <FurnishTab project={project} setProject={setProject} reload={reload} /> : null}
           {tab === "media" ? <MediaTab project={project} setProject={setProject} reload={reload} /> : null}
           {tab === "model" ? <ModelTab project={project} setProject={setProject} reload={reload} /> : null}
           {tab === "trades" ? <TradesTab project={project} setProject={setProject} reload={reload} /> : null}

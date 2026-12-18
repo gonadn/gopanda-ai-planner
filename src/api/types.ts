@@ -2,6 +2,7 @@
  * Shapes of joserver /api/planner (docs/planner-api-contract.md, v1 phase 1). Keep in step with the contract; the
  * backend is built against the same document. Everything API-specific lives in src/api so it is easy to adjust.
  */
+import type { DesignMode, RoomType, StyleId } from "../design/styles";
 import type { MeasurementKind, PlanGeometry } from "../geometry/types";
 
 export type ProjectStatus = "DRAFT" | "PLANNING" | "PUBLISHED" | "IN_PROGRESS" | "CLOSED";
@@ -18,6 +19,10 @@ export interface PlannerConfig {
   maxVideoBytes: number;
   maxMediaPerProject: number;
   mediaRetentionDays: number;
+  /** Design studio switched on (absent on older servers = off). */
+  designEnabled?: boolean;
+  /** AI floor-plan import switched on. */
+  planImportEnabled?: boolean;
   categories: { code: string; name: string; enabled: boolean; services: { code: string; name: string; estimate: { from: number; to: number } | null }[] }[];
 }
 
@@ -169,4 +174,64 @@ export interface PublishResult {
 export interface ModelResponse {
   geometry: PlanGeometry | null;
   version: number | string | null;
+}
+
+/* ---- Design studio (contract "Design studio") ---- */
+export type DesignStatus = "QUEUED" | "RUNNING" | "DONE" | "FAILED" | "BLOCKED";
+
+export interface DesignImage {
+  id: string;
+  url: string | null;
+  thumbnailUrl: string | null;
+  width: number | null;
+  height: number | null;
+}
+
+export interface Design {
+  id: string;
+  projectId: string;
+  roomId: string | null;
+  mode: DesignMode;
+  style: StyleId | null;
+  roomType: RoomType | null;
+  prompt: string | null;
+  sourceMediaId: string | null;
+  referenceMediaId: string | null;
+  galleryItemId: string | null;
+  /** Read URL of the source photo (before), CLEAN only. */
+  sourceUrl: string | null;
+  status: DesignStatus;
+  images: DesignImage[];
+  favourite: boolean;
+  errorCode: string | null;
+  createdAt: string;
+}
+
+export interface GalleryItem {
+  id: string;
+  style: StyleId;
+  roomType: RoomType;
+  title: string | null;
+  imageUrl: string;
+  thumbnailUrl: string | null;
+}
+
+export interface LayoutResponse {
+  layout: unknown | null;
+  rowVersion: string | number | null;
+}
+
+export interface PlanImportRoom {
+  name: string;
+  floor: number | null;
+  roomType: string | null;
+  lengthMm: number | null;
+  widthMm: number | null;
+  heightMm: number | null;
+  areaM2: number | null;
+}
+
+export interface PlanImportResult {
+  rooms: PlanImportRoom[];
+  notes: string[];
 }

@@ -11,7 +11,7 @@ import { formatMetres } from "./format";
  * A box is axis-aligned in its local frame (size = [along wall, height, thickness]) and rotated about y by rotationY:
  * rotating local +x by θ about +y gives (cos θ, 0, −sin θ), so θ = atan2(−dz, dx) aligns it with the wall (dx, dz).
  */
-export type BoxKind = "wall" | "door" | "window" | "opening" | "object";
+export type BoxKind = "wall" | "door" | "window" | "opening" | "object" | "furniture";
 
 export interface BoxSpec {
   id: string;
@@ -22,6 +22,20 @@ export interface BoxSpec {
   rotationY: number;
   size: Vec3;
   category?: string;
+  /** Own colour (#rrggbb) for furniture; other kinds use the scene's material per kind. */
+  color?: string;
+}
+
+/** Furniture (src/design/furniture.ts) or any other box placed on a room's floor: plan centre + elevation. */
+export interface ExtraBox {
+  id: string;
+  roomId: string;
+  position: Vec2;
+  elevation: number;
+  rotationY: number;
+  size: Vec3;
+  color: string;
+  category: string;
 }
 
 export interface FloorSpec {
@@ -49,6 +63,12 @@ export interface BuildOptions {
   locale?: string;
   /** Thickness factor of door/window panes relative to the wall. */
   paneFactor?: number;
+  /** Dollhouse cutaway: walls (and openings) are drawn no higher than this many metres above their floor. */
+  wallCap?: number | null;
+  /** Only these storeys (floorIndex); all when omitted or empty. Stacking heights still use every storey. */
+  floorIndices?: readonly number[] | null;
+  /** Furniture boxes; those of rooms that are not drawn are left out. */
+  extras?: readonly ExtraBox[];
 }
 
 const EPS = 0.001;
@@ -89,7 +109,7 @@ export function storeyHeights(geometry: PlanGeometry, gap: number): Map<number, 
   return base;
 }
 
-function roomBoxes(room: PlanRoom, yBase: number, paneFactor: number, locale: string, boxes: BoxSpec[], labels: LabelSpec[]) {
+function roomBoxes(room: PlanRoom, yBase: number, paneFactor: number, locale: string, cap: number, boxes: BoxSpec[], labels: LabelSpec[]) {
   for (const wall of room.walls) {
     const len = wallLength(wall);
     if (len <= 0) continue;
@@ -97,7 +117,11 @@ function roomBoxes(room: PlanRoom, yBase: number, paneFactor: number, locale: st
     const rot = wallRotationY(wall.start, wall.end);
     const at = (t: number): Vec2 => [wall.start[0] + dir[0] * t, wall.start[1] + dir[1] * t];
     const openings = room.openings.filter((o) => o.wallId === wall.id);
+    const top = Math.min(wall.height, cap);
     wallPieces(len, wall.height, openings).forEach((p, i) => {
+      const y1 = Math.min(p.y1, top);
+      if (y1 - p.y0 <= EPS) return;
+      p = { ...p, y1 };
       const c = at((p.a + p.b) / 2);
       boxes.push({ id: `${wall.id}#${i}`, roomId: room.id, kind: "wall", position: [c[0], yBase + (p.y0 + p.y1) / 2, c[1]], rotationY: rot, size: [p.b - p.a, p.y1 - p.y0, wall.thickness] });
     });
@@ -105,10 +129,13 @@ function roomBoxes(room: PlanRoom, yBase: number, paneFactor: number, locale: st
       const c = at(o.offset + o.width / 2);
       const kind = o.type === "DOOR" ? "door" : o.type === "WINDOW" ? "window" : "opening";
       if (kind === "opening") continue; // an opening is a hole, nothing to draw
-      boxes.push({ id: o.id, roomId: room.id, kind, position: [c[0], yBase + o.sillHeight + o.height / 2, c[1]], rotationY: rot, size: [o.width, o.height, Math.max(0.01, wall.thickness * paneFactor)] });
+      const oTop = Math.min(o.sillHeight + o.height, top);
+      if (oTop - o.sillHeight <= EPS) continue; // cut away entirely
+      const h = oTop - o.sillHeight;
+      boxes.push({ id: o.id, roomId: room.id, kind, position: [c[0], yBase + o.sillHeight + h / 2, c[1]], rotationY: rot, size: [o.width, h, Math.max(0.01, wall.thickness * paneFactor)] });
     }
     const mid = at(len / 2);
-    labels.push({ id: `${wall.id}:len`, text: formatMetres(len, locale), position: [mid[0], yBase + wall.height + 0.15, mid[1]] });
+    labels.push({ id: `${wall.id}:len`, text: formatMetres(len, locale), position: [mid[0], yBase + top + 0.15, mid[1]] });
   }
   for (const o of room.objects) {
     boxes.push({ id: o.id, roomId: room.id, kind: "object", category: o.category, position: [o.position[0], yBase + o.position[1], o.position[2]], rotationY: o.rotationY, size: o.size });
@@ -120,13 +147,23 @@ export function buildModel(geometry: PlanGeometry, options: BuildOptions = {}): 
   const locale = options.locale ?? "nb";
   const paneFactor = options.paneFactor ?? 0.4;
   const bases = storeyHeights(geometry, gap);
+  const cap = options.wallCap && options.wallCap > 0 ? options.wallCap : Infinity;
+  const only = options.floorIndices?.length ? new Set(options.floorIndices) : null;
   const boxes: BoxSpec[] = [];
   const floors: FloorSpec[] = [];
   const labels: LabelSpec[] = [];
+  const drawn = new Map<string, number>();
   for (const room of geometry.rooms) {
+    if (only && !only.has(room.floorIndex)) continue;
     const yBase = bases.get(room.floorIndex) ?? 0;
+    drawn.set(room.id, yBase);
     floors.push({ roomId: room.id, y: yBase, polygon: room.floorPolygon.map((p) => [p[0], p[1]] as Vec2) });
-    roomBoxes(room, yBase, paneFactor, locale, boxes, labels);
+    roomBoxes(room, yBase, paneFactor, locale, cap, boxes, labels);
+  }
+  for (const e of options.extras ?? []) {
+    const yBase = drawn.get(e.roomId);
+    if (yBase === undefined) continue;
+    boxes.push({ id: e.id, roomId: e.roomId, kind: "furniture", category: e.category, color: e.color, position: [e.position[0], yBase + e.elevation + e.size[1] / 2, e.position[1]], rotationY: e.rotationY, size: [e.size[0], e.size[1], e.size[2]] });
   }
   const min: Vec3 = [Infinity, Infinity, Infinity];
   const max: Vec3 = [-Infinity, -Infinity, -Infinity];

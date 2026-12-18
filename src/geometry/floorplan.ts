@@ -30,8 +30,21 @@ export interface PlanOpeningLine {
   x1: number; y1: number; x2: number; y2: number;
 }
 
+/** Plan [x, z] ↔ screen: sx = offX + (x − minX) · scale, sy = offY + (z − minZ) · scale. */
+export interface PlanTransform {
+  scale: number;
+  offX: number;
+  offY: number;
+  minX: number;
+  minZ: number;
+}
+
+export const planToScreen = (t: PlanTransform, x: number, z: number): [number, number] => [t.offX + (x - t.minX) * t.scale, t.offY + (z - t.minZ) * t.scale];
+export const screenToPlan = (t: PlanTransform, sx: number, sy: number): [number, number] => [t.minX + (sx - t.offX) / t.scale, t.minZ + (sy - t.offY) / t.scale];
+
 export interface FloorPlan {
   scale: number;
+  transform: PlanTransform;
   rooms: { id: string; path: string; label: string; labelX: number; labelY: number }[];
   walls: PlanWallLine[];
   openings: PlanOpeningLine[];
@@ -41,7 +54,7 @@ export function toFloorPlan(rooms: readonly PlanRoom[], viewport: PlanViewport):
   const pad = viewport.padding ?? 32;
   const locale = viewport.locale ?? "nb";
   const pts = rooms.flatMap((r) => [...r.floorPolygon, ...r.walls.flatMap((w) => [w.start, w.end])]);
-  if (!pts.length) return { scale: 1, rooms: [], walls: [], openings: [] };
+  if (!pts.length) return { scale: 1, transform: { scale: 1, offX: pad, offY: pad, minX: 0, minZ: 0 }, rooms: [], walls: [], openings: [] };
   const minX = Math.min(...pts.map((p) => p[0]));
   const maxX = Math.max(...pts.map((p) => p[0]));
   const minZ = Math.min(...pts.map((p) => p[1]));
@@ -54,7 +67,7 @@ export function toFloorPlan(rooms: readonly PlanRoom[], viewport: PlanViewport):
   const sx = (x: number) => offX + (x - minX) * scale;
   const sy = (z: number) => offY + (z - minZ) * scale;
 
-  const out: FloorPlan = { scale, rooms: [], walls: [], openings: [] };
+  const out: FloorPlan = { scale, transform: { scale, offX, offY, minX, minZ }, rooms: [], walls: [], openings: [] };
   for (const room of rooms) {
     const path = room.floorPolygon.map((p, i) => `${i ? "L" : "M"}${sx(p[0]).toFixed(1)} ${sy(p[1]).toFixed(1)}`).join(" ") + " Z";
     const cx = room.floorPolygon.reduce((s, p) => s + p[0], 0) / room.floorPolygon.length;
