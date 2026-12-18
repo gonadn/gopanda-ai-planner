@@ -10,7 +10,7 @@ import { ProjectWorkspace } from "./src/screens/ProjectWorkspace";
 import { SignInScreen } from "./src/screens/SignInScreen";
 import { PlannerProvider } from "./src/state/PlannerProvider";
 import { Loading } from "./src/ui/components";
-import { colors } from "./src/ui/theme";
+import { ThemeProvider, useTheme } from "./src/ui/ThemeProvider";
 
 type Route = { name: "projects" } | { name: "new" } | { name: "project"; id: string };
 
@@ -45,9 +45,21 @@ function Root() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <ThemeProvider>
+        <Shell />
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
+
+/** Status bar, safe area and background follow the theme (light or dark). */
+function Shell() {
+  const { colors, scheme } = useTheme();
+  return (
+    <>
+      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top", "left", "right"]}>
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, backgroundColor: colors.bg }}>
           <I18nProvider>
             <CustomerAuthProvider>
               <Root />
@@ -55,6 +67,6 @@ export default function App() {
           </I18nProvider>
         </View>
       </SafeAreaView>
-    </SafeAreaProvider>
+    </>
   );
 }

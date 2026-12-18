@@ -46,6 +46,9 @@ export async function parseError(response: { status: number; json: () => Promise
     /* non-JSON error body */
   }
   if (response.status === 401 && code === "http_401") code = "unauthorized";
+  // A 404 without a planner error code means the /api/planner routes are not deployed on this server
+  // (a missing project answers with its own code). Show "not switched on yet", not a generic error.
+  if (response.status === 404 && code === "http_404") code = "not_installed";
   return new PlannerApiError(code, message, response.status);
 }
 
@@ -96,7 +99,11 @@ export function createPlannerApi(options: PlannerApiOptions) {
     config: () => request<PlannerConfig>("GET", "/config"),
 
     listProjects: async () => (await request<{ items: ProjectSummary[] }>("GET", "/projects")).items ?? [],
-    createProject: (fields: ProjectFields & { clientRequestId: string }) => request<Project>("POST", "/projects", fields),
+    // The server answers the Project; an older server wrapped it as { created, project }. Accept both.
+    createProject: async (fields: ProjectFields & { clientRequestId: string }) => {
+      const out = await request<Project | { created?: boolean; project: Project }>("POST", "/projects", fields);
+      return "project" in out && out.project ? out.project : (out as Project);
+    },
     getProject: (projectId: string) => request<Project>("GET", `/projects/${id(projectId)}`),
     updateProject: (projectId: string, rowVersion: Project["rowVersion"], fields: Partial<ProjectFields>) =>
       request<Project>("PATCH", `/projects/${id(projectId)}`, { rowVersion, ...fields }),

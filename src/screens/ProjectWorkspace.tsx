@@ -5,7 +5,8 @@ import { useI18n } from "../i18n/I18nProvider";
 import { errorKey } from "../planner/errors";
 import { usePlanner } from "../state/PlannerProvider";
 import { Badge, Body, Button, Loading, Notice, Row, Title } from "../ui/components";
-import { colors } from "../ui/theme";
+import type { Palette } from "../ui/theme";
+import { useTheme, useThemedStyles } from "../ui/ThemeProvider";
 import { MediaTab } from "./tabs/MediaTab";
 import { ModelTab } from "./tabs/ModelTab";
 import { PlanningTab } from "./tabs/PlanningTab";
@@ -24,6 +25,8 @@ export interface TabProps {
 export function ProjectWorkspace({ projectId, onBack }: { projectId: string; onBack: () => void }) {
   const { api, uploadsDoneTick } = usePlanner();
   const { t } = useI18n();
+  const { colors } = useTheme();
+  const s = useThemedStyles(makeStyles);
   const [project, setProject] = useState<Project | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [tab, setTab] = useState<TabKey>("planning");
@@ -71,11 +74,12 @@ export function ProjectWorkspace({ projectId, onBack }: { projectId: string; onB
   );
 }
 
-const s = StyleSheet.create({
-  header: { paddingHorizontal: 16, paddingTop: 8, gap: 4, backgroundColor: colors.card, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  tabs: { gap: 6, paddingVertical: 10 },
-  tab: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.brandSoft },
-  tabActive: { backgroundColor: colors.brand },
-  tabText: { color: colors.brand, fontWeight: "600" },
-  tabTextActive: { color: "#fff" },
-});
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+    header: { paddingHorizontal: 16, paddingTop: 8, gap: 4, backgroundColor: c.card, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
+    tabs: { gap: 6, paddingVertical: 10 },
+    tab: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: c.brandSoft },
+    tabActive: { backgroundColor: c.brand },
+    tabText: { color: c.accent, fontWeight: "600" },
+    tabTextActive: { color: c.onBrand },
+  });

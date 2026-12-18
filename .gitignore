@@ -4,6 +4,9 @@ dist/
 web-build/
 *.log
 .env
+# Local env files per mode (.env.test, .env.production, .env.local …); only the empty template is committed.
+.env.*
+!.env.example
 # Continuous Native Generation: EAS / `expo prebuild` generate these from app.config.ts. Never commit them.
 /android
 /ios

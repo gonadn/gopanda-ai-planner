@@ -12,6 +12,8 @@ export function errorKey(error: unknown): StringKey {
     case "upload_too_large": return "media.tooLarge";
     case "media_limit_reached": return "media.limit";
     case "ai_unavailable": return "ai.unavailable";
+    case "malware_scanning_unavailable":
+    case "storage_unavailable": return "media.uploadsPaused";
     default: return "common.error";
   }
 }

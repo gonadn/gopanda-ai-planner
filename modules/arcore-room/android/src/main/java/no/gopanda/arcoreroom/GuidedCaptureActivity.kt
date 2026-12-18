@@ -216,11 +216,14 @@ class GuidedCaptureActivity : Activity(), GLSurfaceView.Renderer {
     val fy = lowest
     var floorPoint = if (fy != null) CaptureMath.rayFloor(origin, dir, fy) else null
     depthSnapped = false
-    if (floorPoint != null) {
+    // The ray point stays fixed while depth hits are compared with it (floorPoint is reassigned in the loop,
+    // so it cannot be smart-cast to non-null there).
+    val rayPoint = floorPoint
+    if (rayPoint != null && fy != null) {
       for (hit in hits) {
         if (hit.trackable !is DepthPoint) continue
         val p = hit.hitPose
-        if (abs(p.ty() - fy!!) < 0.15f && hypot(p.tx() - floorPoint[0], p.tz() - floorPoint[2]) < 0.15f) {
+        if (abs(p.ty() - fy) < 0.15f && hypot(p.tx() - rayPoint[0], p.tz() - rayPoint[2]) < 0.15f) {
           floorPoint = floatArrayOf(p.tx(), fy, p.tz())
           depthSnapped = true
           break

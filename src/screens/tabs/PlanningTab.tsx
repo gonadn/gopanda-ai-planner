@@ -4,8 +4,8 @@ import type { AssistantAction, AssistantMessage, Estimate } from "../../api/type
 import { useI18n } from "../../i18n/I18nProvider";
 import { errorKey } from "../../planner/errors";
 import { usePlanner } from "../../state/PlannerProvider";
-import { Badge, Body, Button, Card, Field, Heading, Notice, Row, styles } from "../../ui/components";
-import { colors } from "../../ui/theme";
+import { Badge, Body, Button, Card, Field, Heading, Notice, Row, useUiStyles } from "../../ui/components";
+import { useTheme } from "../../ui/ThemeProvider";
 import type { TabProps } from "../ProjectWorkspace";
 import { EstimateCard } from "./EstimateCard";
 
@@ -16,6 +16,8 @@ import { EstimateCard } from "./EstimateCard";
 export function PlanningTab({ project, setProject, reload }: TabProps) {
   const { api } = usePlanner();
   const { t } = useI18n();
+  const styles = useUiStyles();
+  const { colors } = useTheme();
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);

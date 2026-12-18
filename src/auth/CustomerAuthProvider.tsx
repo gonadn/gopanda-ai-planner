@@ -1,9 +1,10 @@
-// Copied from gopanda-mobile src/auth/CustomerAuthProvider.tsx (2026-12-13). Changes: password sign-in only (no
-// Google / Apple / Vipps yet), no push-token unregistration (no push in this app yet). The session handling (single
+// Copied from gopanda-mobile src/auth/CustomerAuthProvider.tsx (2026-12-13). Changes: password and Google sign-in
+// only (no Apple / Vipps yet), no push-token unregistration (no push in this app yet). The session handling (single
 // flight refresh, 409 conflict retry, unknown-outcome recovery, two-slot SecureStore) is unchanged.
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { passwordSignIn, refreshCustomer, revokeCustomer } from './customerApi';
+import { googleSignIn, passwordSignIn, refreshCustomer, revokeCustomer } from './customerApi';
+import { clearNativeGoogleAccount, getNativeGoogleIdToken } from './nativeGoogle';
 import { loadCustomerSession, saveCustomerSession, clearCustomerSession } from './customerStorage';
 import { CustomerSession, normalizeCustomerSession, safeApiFailure, shouldRefresh } from './customerSession';
 import {
@@ -16,6 +17,8 @@ interface CustomerAuth {
   busy: boolean;
   warning: string | null;
   login: (email: string, password: string, remember: boolean) => Promise<void>;
+  /** True when signed in; false when cancelled or another sign-in is running. */
+  loginGoogle: (remember: boolean) => Promise<boolean>;
   signout: () => Promise<void>;
   refresh: () => Promise<void>;
   getAccessToken: () => Promise<string | null>;
@@ -167,22 +170,33 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
     return () => { clearInterval(timer); subscription.remove(); };
   }, [refresh]);
 
-  const login = useCallback(async (email: string, password: string, remember: boolean) => {
-    if (activeLogin.current) return;
+  const runLogin = useCallback(async (fetchSession: () => Promise<any | null>, remember: boolean): Promise<boolean> => {
+    if (activeLogin.current) return false;
     activeLogin.current = true;
     cancelRecovery();
     const expected = ++epoch.current;
     setBusy(true);
     setWarning(null);
     try {
-      const raw = await passwordSignIn(email, password);
-      if (expected !== epoch.current) return;
+      const raw = await fetchSession();
+      if (raw === null || expected !== epoch.current) return false;
       await commit(normalizeCustomerSession(raw), remember, expected);
+      return true;
     } finally {
       activeLogin.current = false;
       if (mounted.current) setBusy(false);
     }
   }, [cancelRecovery, commit]);
+
+  const login = useCallback(async (email: string, password: string, remember: boolean) => {
+    await runLogin(() => passwordSignIn(email, password), remember);
+  }, [runLogin]);
+
+  const loginGoogle = useCallback((remember: boolean) => runLogin(async () => {
+    const idToken = await getNativeGoogleIdToken();
+    // Registered customers only (the server never creates an account from a Google sign-in).
+    return idToken ? googleSignIn(idToken) : null;
+  }, remember), [runLogin]);
 
   const signout = useCallback(async () => {
     const previous = current.current;
@@ -205,6 +219,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
     } catch {
       if (mounted.current) setWarning('customer_signout_unavailable');
     } finally {
+      await clearNativeGoogleAccount().catch(() => undefined);
       if (mounted.current) setBusy(false);
     }
   }, [cancelRecovery, storageWrite]);
@@ -218,7 +233,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
     return now.accessToken;
   }, [refresh]);
 
-  return <Context.Provider value={{ session, restoring, busy, warning, login, signout, refresh, getAccessToken }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ session, restoring, busy, warning, login, loginGoogle, signout, refresh, getAccessToken }}>{children}</Context.Provider>;
 };
 
 export function useCustomerAuth(): CustomerAuth {

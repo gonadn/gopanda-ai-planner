@@ -5,7 +5,15 @@ import type * as THREE from "three";
 import type { ModelSpec } from "../geometry/mesh";
 import { buildScene } from "./buildScene";
 import { applyOrbit, initialOrbit, projectLabels, rotateOrbit, zoomOrbit, type Orbit } from "./orbit";
-import { colors } from "../ui/theme";
+import type { Palette } from "../ui/theme";
+import { useTheme, useThemedStyles } from "../ui/ThemeProvider";
+
+/** The 3D background follows the theme, also when it changes while the view is open. */
+function Background({ color }: { color: number }) {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => { gl.setClearColor(color); }, [gl, color]);
+  return null;
+}
 
 const FOV = 50;
 
@@ -38,6 +46,8 @@ const distance = (e: GestureResponderEvent) => {
  * are drawn as native text projected with the same camera maths (src/three/orbit.ts), so labels stay crisp.
  */
 export function ModelViewer({ model, height = 380 }: { model: ModelSpec; height?: number }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [orbit, setOrbit] = useState<Orbit>(() => initialOrbit(model));
   const [size, setSize] = useState({ width: 0, height: 0 });
   const start = useRef<{ orbit: Orbit; pinch: number }>({ orbit, pinch: 0 });
@@ -73,7 +83,8 @@ export function ModelViewer({ model, height = 380 }: { model: ModelSpec; height?
 
   return (
     <View style={[styles.wrap, { height }]} onLayout={onLayout} {...responder.panHandlers}>
-      <Canvas camera={{ fov: FOV, near: 0.05, far: 500 }} onCreated={(state) => state.gl.setClearColor(0xf3f4f8)}>
+      <Canvas camera={{ fov: FOV, near: 0.05, far: 500 }}>
+        <Background color={colors.scene} />
         <ambientLight intensity={0.75} />
         <directionalLight position={[6, 10, 4]} intensity={0.9} />
         <hemisphereLight args={[0xffffff, 0xd9c7a7, 0.35]} />
@@ -89,7 +100,7 @@ export function ModelViewer({ model, height = 380 }: { model: ModelSpec; height?
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { borderRadius: 12, overflow: "hidden", backgroundColor: "#f3f4f8", borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  label: { position: "absolute", width: 64, textAlign: "center", fontSize: 11, fontWeight: "700", color: colors.text, backgroundColor: "rgba(255,255,255,0.85)", borderRadius: 4, overflow: "hidden" },
+const makeStyles = (c: Palette) => StyleSheet.create({
+  wrap: { borderRadius: 12, overflow: "hidden", backgroundColor: c.sceneCss, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border },
+  label: { position: "absolute", width: 64, textAlign: "center", fontSize: 11, fontWeight: "700", color: c.text, backgroundColor: c.labelBg, borderRadius: 4, overflow: "hidden" },
 });

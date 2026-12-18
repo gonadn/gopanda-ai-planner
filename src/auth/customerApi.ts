@@ -1,6 +1,6 @@
-// Copied from gopanda-mobile src/auth/customerApi.ts (2026-12-13). Changes: password sign-in only (Google / Apple /
-// Vipps need their own client IDs and allowed return schemes for this app; see README "Later"). Same backend
-// endpoints: POST /api/auth/signin/customer-native (encrypted credentials), /refresh, /signout.
+// Copied from gopanda-mobile src/auth/customerApi.ts (2026-12-13). Changes: password and Google sign-in only (Apple /
+// Vipps need allowed return schemes for this app; see README). Same backend endpoints:
+// POST /api/auth/signin/customer-native (encrypted credentials), /refresh, /signout, /api/auth/signin/social/mobile/google.
 import axios from 'axios';
 import * as Crypto from 'expo-crypto';
 import forge from 'node-forge';
@@ -28,6 +28,15 @@ export async function customerRequest(operation: string, payload: object, timeou
   // Body-only native credentials: no cookie jar, URLs, headers or console dumps.
   const response = await axios.post(`${apiBase()}${operation}`, payload, {
     timeout: timeoutMs, withCredentials: false,
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+  });
+  return response.data;
+}
+
+/** Google for registered customers: POST /auth/signin/social/mobile/google (never creates an account). */
+export async function googleSignIn(idToken: string): Promise<any> {
+  const response = await axios.post(`${customerApiRoot()}/auth/signin/social/mobile/google`, { id_token: idToken }, {
+    timeout: 20_000, withCredentials: false,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
   });
   return response.data;

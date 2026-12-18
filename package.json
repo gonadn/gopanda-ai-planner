@@ -5,8 +5,13 @@
   "main": "index.ts",
   "scripts": {
     "start": "expo start --dev-client",
+    "dev": "node scripts/adb-ready.mjs 8087 && npx expo run:android --device --port 8087",
+    "devcli": "node scripts/adb-ready.mjs 8087 && npx expo start --dev-client --port 8087",
+    "adb": "node scripts/adb-ready.mjs 8087",
     "android": "expo run:android",
     "ios": "expo run:ios",
+    "build": "npx expo prebuild --clean",
+    "gradle": "cd android && gradlew.bat --stop && if exist app\\.cxx rmdir /s /q app\\.cxx",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "check": "npm run typecheck && npm test",
@@ -15,12 +20,16 @@
     "build:dev:ios": "eas build --platform ios --profile development",
     "build:preview:android": "eas build --platform android --profile preview",
     "build:preview:ios": "eas build --platform ios --profile preview",
+    "buildprev": "npm run build:preview:android && npm run build:preview:ios",
     "build:production": "eas build --platform all --profile production",
     "update:preview": "eas update --channel preview",
-    "update:production": "eas update --channel production"
+    "update:production": "eas update --channel production",
+    "prett": "npx prettier --write ."
   },
   "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-google-signin/google-signin": "16.1.5",
     "@react-three/fiber": "9.8.2",
     "axios": "^1.22.0",
     "expo": "~58.1.3",
