@@ -89,8 +89,11 @@ typecheck and the relevant tests (table above). 8. Report results and remaining 
 Large or high-risk work (new app or repo placement, schema changes, money, auth, production): get approval on the
 plan before implementing. Small, explicitly requested changes: just do them.
 
-Git: work on a branch (worktree if another session uses the folder), stage only your own files, commit or push
-only when asked. A new application gets its **own repo**, placed like the others; never inside another app's repo.
+Git: **never create a branch, worktree or pull request unless the user asks for one.** Work and commit directly on
+`main`. If the folder is on another branch, or uncommitted work or another session makes `main` unsafe to use, stop
+and ask; do not create a branch to get around it. Stage only your own files; commit or push only when asked. Pushing
+to `main` deploys some apps to test, so run the checks first and say so. Never leave extra copies of new files in the
+user's checkout (they block `git pull`). Delete existing branches only with the user's approval. A new application gets its **own repo**, placed like the others; never inside another app's repo.
 
 ## Rule 5: Database safety
 
